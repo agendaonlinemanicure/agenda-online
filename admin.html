@@ -386,6 +386,7 @@ async function recarregar(){
   try {
     const [a, c, b] = await Promise.all([todasLinhas("agendamentos"), todasLinhas("clientes"), todasLinhas("bloqueios")]);
     ags = a.map(deAg); clientes = c.map(deCli); bloqueios = b.map(deBloq);
+    checarNovos();
     return true;
   } catch(e){ aviso("Sem conexão: " + erroTxt(e)); return false; }
 }
@@ -570,7 +571,6 @@ function ouvirNovosPedidos(){
   canal = sb.channel("ags-" + NEG.id)
     .on("postgres_changes", {event:"*", schema:"public", table:"agendamentos", filter:"negocio_id=eq." + NEG.id}, async p=>{
       await recarregar();
-      if (p.eventType === "INSERT" && p.new && p.new.origem !== "painel") aviso("🔔 Novo pedido de agendamento!");
       if (p.eventType === "UPDATE" && p.new && p.new.cancelado_por === "cliente" && p.old && p.new.status === "cancelado") aviso("Um cliente cancelou um horário");
       if (!$("painel").classList.contains("on")) render();
     }).subscribe();
@@ -610,6 +610,7 @@ function render(){
   if (!logado || !$("abas")) return;
   $("nomeNeg").textContent = CFG.nome;
   const pend = meusAgs().filter(a=>a.status==="aguardando").length;
+  document.title = (pend ? `(${pend}) ` : "") + `Painel · ${CFG.nome}`;
   $("abas").innerHTML = Object.keys(NOMES_ABA).map(k=>`<button data-aba="${k}" class="${k===aba?'ativo':''}">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONES[k]}</svg>${NOMES_ABA[k]}
     ${k==="inicio" && pend ? `<span class="cont">${pend}</span>` : ""}</button>`).join("");
@@ -703,6 +704,50 @@ function telaInicio(){
     ${hoje.filter(a=>a.status!=="aguardando").length ? hoje.filter(a=>a.status!=="aguardando").map(a=>cartaoAg(a)).join("") : `<div class="vazio">Nenhum atendimento confirmado para hoje.</div>`}`;
 }
 document.addEventListener("click", e=>{ const b = e.target.closest("[data-ir]"); if (b){ aba = b.dataset.ir; if (aba==="agenda") diaAg = hojeK(); render(); } });
+
+/* =========================================================
+   SOM E VIBRAÇÃO QUANDO CHEGA PEDIDO NOVO
+   (o navegador só libera som depois do primeiro toque/clique na página)
+   ========================================================= */
+let audioCtx = null, idsConhecidos = null;
+const somLigado = ()=> localStorage.getItem("agenda_som") !== "0";
+function prepararAudio(){
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+  } catch(e){}
+}
+document.addEventListener("pointerdown", prepararAudio, {passive:true});
+document.addEventListener("keydown", prepararAudio);
+function tocarSom(forcar){
+  if (!somLigado() && !forcar) return;
+  prepararAudio();
+  if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
+  if (!audioCtx) return;
+  const t0 = audioCtx.currentTime + 0.05;
+  /* "plim-plim-plim" subindo, tocado 2 vezes */
+  [0, 0.9].forEach(r=>{
+    [[880, 0], [1175, 0.16], [1568, 0.32]].forEach(([freq, d])=>{
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sine"; o.frequency.value = freq;
+      const t = t0 + r + d;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.4, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + 0.6);
+    });
+  });
+}
+/* compara com o que já estava na tela: se apareceu agendamento novo feito pelo cliente, toca */
+function checarNovos(){
+  const novos = idsConhecidos ? ags.filter(a=>!idsConhecidos.has(a.id) && a.origem !== "painel" && ["aguardando","confirmado"].includes(a.status)) : [];
+  idsConhecidos = new Set(ags.map(a=>a.id));
+  if (novos.length){
+    tocarSom();
+    aviso(novos.length > 1 ? `🔔 ${novos.length} novos agendamentos!` : "🔔 Novo pedido de agendamento!");
+  }
+}
 
 /* =========================================================
    APP (PWA): instalar o painel no celular
@@ -1095,6 +1140,8 @@ function telaAjustes(){
     <div class="rot">Agendamentos</div>
     <div class="bloco">
       <div class="item"><span>Aceitar manualmente<small>${CFG.precisaAceite ? "Cada pedido espera você aceitar" : "Os horários são confirmados na hora"}</small></span><button class="chave ${CFG.precisaAceite?'on':''}" id="aAceite"></button></div>
+      <div class="item"><span>Som de novo pedido<small>Toca um aviso e vibra quando chega agendamento (vale para este aparelho)</small></span><button class="chave ${somLigado()?'on':''}" id="aSom"></button></div>
+      <div class="item"><span>Testar o som<small>Confira se o volume está alto</small></span><button class="chip" id="aTestarSom">Tocar</button></div>
     </div>
 
     <div class="rot">Lembretes por WhatsApp</div>
@@ -1128,6 +1175,8 @@ function telaAjustes(){
   $("lDia").onclick = ()=>{ cfgLembrete().dia = !cfgLembrete().dia; salvarCfg(); render(); };
   $("lHora").onclick = ()=>{ cfgLembrete().hora = !cfgLembrete().hora; salvarCfg(); render(); };
   $("lEditar").onclick = formLembretes;
+  $("aSom").onclick = ()=>{ localStorage.setItem("agenda_som", somLigado() ? "0" : "1"); $("aSom").classList.toggle("on", somLigado()); if (somLigado()) tocarSom(); };
+  $("aTestarSom").onclick = ()=> tocarSom(true);
   $("aAceite").onclick = ()=>{ CFG.precisaAceite = !CFG.precisaAceite; salvarCfg(); render(); };
   document.querySelectorAll("[data-pg]").forEach(b=>b.onclick = ()=>{
     const id = b.dataset.pg;
@@ -1259,7 +1308,7 @@ if (!sb){
   sb.auth.onAuthStateChange((evento, sessao)=>{
     setTimeout(()=>{     // fora do callback, como recomenda o Supabase
       if (evento === "PASSWORD_RECOVERY"){ recuperandoSenha = true; USER = sessao.user; return telaNovaSenha(); }
-      if (evento === "SIGNED_OUT"){ if (canal) sb.removeChannel(canal); canal = null; USER = null; logado = false; NEG = null; CFG = null; modoEntrada = "entrar"; return telaEntrada(); }
+      if (evento === "SIGNED_OUT"){ if (canal) sb.removeChannel(canal); canal = null; idsConhecidos = null; USER = null; logado = false; NEG = null; CFG = null; modoEntrada = "entrar"; return telaEntrada(); }
       if ((evento === "INITIAL_SESSION" || evento === "SIGNED_IN") && !recuperandoSenha){
         if (!sessao) return telaEntrada();
         if (USER && USER.id === sessao.user.id) return;   // já está aberto

@@ -839,17 +839,17 @@ async function confirmar(){
       if (/ocupado|passou|indispon|intervalo|funcionamento/i.test(msg)){ horaSel = null; irPasso(2); }
       return;
     }
-    ag.status = data.status;
+    ag.status = data.status; ag.token = data.token;
     const tk = ler("tokens", []); tk.push({id: data.id, token: data.token}); guardar("tokens", tk.slice(-100));
   }
 
   const aguarda = ag.status === "aguardando";
   $("sucesso").innerHTML = `
     <div class="selo"><svg viewBox="0 0 24 24" fill="none" stroke="var(--acento)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-    <h2 class="titulo">${aguarda ? "Pedido enviado!" : "Horário confirmado!"}</h2>
+    <h2 class="titulo" id="sucTitulo">${aguarda ? "Pedido enviado!" : "Horário confirmado!"}</h2>
     <p class="sub" style="margin:0;text-transform:none">${esc(ag.servicos.join(" + "))} com ${esc(ag.proNome)}<br>${dataLonga(ag.data)} às ${ag.hora}</p>
-    ${statusPill(ag.status)}
-    <p class="sub">${aguarda ? `Assim que ${esc(ag.proNome)} aceitar, você recebe a confirmação pelo WhatsApp.` : "Te esperamos no horário marcado!"}</p>
+    <span id="sucStatus">${statusPill(ag.status)}</span>
+    <p class="sub" id="sucTexto">${aguarda ? `Assim que ${esc(ag.proNome)} aceitar, esta tela atualiza sozinha.` : "Te esperamos no horário marcado!"}</p>
     ${DEMO() ? `<p class="sub" style="color:var(--acento);font-weight:600">Isto é uma demonstração: nada foi salvo.</p>` : ""}
     <button class="btn cheio" id="btnNovo" style="margin-top:8px">Fazer outro agendamento</button>
     <button class="btn cheio linha" id="btnMeus" style="margin-top:10px">Ver meus agendamentos</button>
@@ -857,7 +857,40 @@ async function confirmar(){
   $("btnNovo").onclick = ()=>{ servSel = []; horaSel = null; pagSel = null; $("obs").value = ""; irPasso(0); };
   $("btnMeus").onclick = ()=> abrirConta();
   irPasso(5);
+  if (aguarda && ag.token) acompanharStatus(ag);
 }
+/* enquanto o cliente está na tela de "pedido enviado", confere a cada 10 s se o profissional respondeu */
+let timerStatus = null;
+function acompanharStatus(ag){
+  clearInterval(timerStatus);
+  const conferir = async ()=>{
+    if (passo !== 5){ clearInterval(timerStatus); return; }
+    const {data} = await sb.rpc("meus_agendamentos", {p_tokens: [ag.token]});
+    const a = data && data[0];
+    if (!a || a.status === "aguardando" || !$("sucStatus")) return;
+    clearInterval(timerStatus);
+    $("sucStatus").innerHTML = statusPill(a.status);
+    if (a.status === "confirmado"){
+      $("sucTitulo").textContent = "Horário confirmado!";
+      $("sucTexto").textContent = "Te esperamos no horário marcado!";
+      aviso("Seu horário foi confirmado! 🎉");
+    } else {
+      $("sucTitulo").textContent = "Horário não disponível";
+      $("sucTexto").textContent = "Esse horário não pôde ser atendido. Toque em “Fazer outro agendamento” e escolha outro.";
+    }
+    if (navigator.vibrate) navigator.vibrate(200);
+  };
+  timerStatus = setInterval(conferir, 10000);
+  acompanharStatus.agora = conferir;
+}
+/* quando o cliente volta para a tela (ex.: estava no WhatsApp), confere na hora */
+document.addEventListener("visibilitychange", ()=>{
+  if (document.visibilityState !== "visible") return;
+  if (passo === 5 && acompanharStatus.agora) acompanharStatus.agora();
+  if ($("painelConta").classList.contains("on")) carregarMeus();
+});
+/* "Meus agendamentos" aberto: atualiza a cada 15 s */
+setInterval(()=>{ if (!DEMO() && $("painelConta").classList.contains("on")) carregarMeus(); }, 15000);
 function statusPill(s){
   if (s === "confirmado") return '<span class="status-pill ok">Confirmado</span>';
   if (s === "concluido") return '<span class="status-pill ok">Concluído</span>';
@@ -895,10 +928,14 @@ async function desenharConta(){
     if (b.dataset.ok !== "1"){ b.dataset.ok = "1"; b.textContent = "Toque de novo para confirmar"; return; }
     eu = null; guardar("eu", null); guardar("tokens", []); $("cNome").value = ""; $("cZap").value = ""; atualizarAvatar(); desenharConta();
   };
+  carregarMeus();
+}
+async function carregarMeus(){
+  if (!$("listaMeus")) return;
   const tk = ler("tokens", []);
   if (DEMO() || !tk.length){ $("listaMeus").innerHTML = `<p class="sub">Você ainda não tem agendamentos neste aparelho.</p>`; return; }
   const {data, error} = await sb.rpc("meus_agendamentos", {p_tokens: tk.map(t=>t.token)});
-  if (!$("listaMeus")) return;
+  if (!$("listaMeus") || $("listaMeus").querySelector('[data-ok="1"]')) return;   // não atrapalha quem está cancelando
   if (error){ $("listaMeus").innerHTML = `<p class="sub">Não foi possível carregar agora. Tente de novo.</p>`; return; }
   const meus = (data || []).sort((a,b)=>(b.data+b.hora).localeCompare(a.data+a.hora));
   $("listaMeus").innerHTML = meus.length ? meus.map(a=>`
