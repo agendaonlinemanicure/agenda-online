@@ -1854,10 +1854,9 @@ function enviarComprovante(a){
   const podeCopiar = !!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
   abrirPainel("Enviar comprovante", `<img class="comprov" src="${url}" alt="Comprovante">
     ${a.clienteZap ? `<p class="sub" style="margin:12px 0 4px">Para: <b>${esc(a.clienteNome)}</b> · ${esc(a.clienteZap)}</p>` : `<p class="sub" style="margin-top:12px">Este cliente não tem WhatsApp cadastrado.</p>`}
-    ${a.clienteZap && podeCopiar && !ehCel ? `<button class="btn cheio acento" id="cpCopiar" style="margin-top:8px">Copiar imagem e abrir a conversa</button>
-      <p class="sub" style="font-size:12px;margin-top:6px">Na conversa que abrir, aperte <b>Ctrl + V</b> e depois <b>Enter</b>. A imagem vai junto.</p>` : ""}
-    ${podeCompart ? `<button class="btn cheio ${ehCel || !podeCopiar ? "acento" : "linha"}" id="cpCompart" style="margin-top:8px">Enviar imagem pelo WhatsApp</button>
-      ${ehCel ? `<p class="sub" style="font-size:12px;margin-top:6px">Escolha <b>WhatsApp</b> e depois a conversa de <b>${esc(a.clienteNome)}</b>.</p>` : ""}` : ""}
+    ${a.clienteZap && podeCopiar ? `<button class="btn cheio acento" id="cpCopiar" style="margin-top:8px">Copiar imagem e abrir a conversa</button>
+      <p class="sub" style="font-size:12px;margin-top:6px">${ehCel ? `Abre direto a conversa de <b>${esc(a.clienteNome)}</b>. Lá, <b>toque e segure</b> no campo de mensagem, toque em <b>Colar</b> e envie.` : `Na conversa que abrir, aperte <b>Ctrl + V</b> e depois <b>Enter</b>. A imagem vai junto.`}</p>` : ""}
+    ${podeCompart ? `<button class="btn cheio ${!(a.clienteZap && podeCopiar) ? "acento" : "linha"}" id="cpCompart" style="margin-top:8px">${ehCel ? "Compartilhar imagem (escolher contato)" : "Enviar imagem pelo WhatsApp"}</button>` : ""}
     ${a.clienteZap ? `<button class="btn cheio linha" id="cpTexto" style="margin-top:8px">Enviar só a mensagem (com link)</button>` : ""}
     <a class="btn cheio linha" href="${url}" download="${nomeArq}" style="display:block;text-align:center;text-decoration:none;margin-top:8px">Baixar imagem</a>`);
   const pegarBlob = async ()=> blob || (blob = await (await fetch(url)).blob());
@@ -1865,7 +1864,7 @@ function enviarComprovante(a){
     try { await navigator.clipboard.write([new ClipboardItem({"image/png": pegarBlob()})]); }
     catch(e){ aviso("Não consegui copiar a imagem. Use Baixar imagem."); return; }
     window.open(linkZap(a.clienteZap, curta), "_blank");
-    aviso("Imagem copiada! Na conversa, aperte Ctrl + V e Enter");
+    aviso(ehCel ? "Imagem copiada! Na conversa, toque e segure e escolha Colar" : "Imagem copiada! Na conversa, aperte Ctrl + V e Enter");
   };
   if ($("cpCompart")) $("cpCompart").onclick = async ()=>{
     try { const f = new File([await pegarBlob()], nomeArq, {type:"image/png"}); await navigator.share({files:[f], text: curta}); } catch(e){}
