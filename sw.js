@@ -2,11 +2,12 @@
    - As páginas e ícones ficam guardados para abrir rápido e funcionar sem internet.
    - Os dados (Supabase) NUNCA são guardados: sempre vêm na hora.
    - Ao publicar uma versão nova, troque o número abaixo (v1 -> v2...). */
-const CACHE = "agenda-v11";
+const CACHE = "agenda-v13";
 const ARQUIVOS = [
-  "./", "./index.html", "./admin.html", "./manifest-painel.json",
+  "./", "./index.html", "./admin.html", "./atelier.html", "./manifest-painel.json",
   "./icones/cliente-192.png", "./icones/cliente-512.png", "./icones/cliente-180.png",
-  "./icones/painel-192.png", "./icones/painel-512.png", "./icones/painel-180.png"
+  "./icones/painel-192.png", "./icones/painel-512.png", "./icones/painel-180.png",
+  "./icones/atelier-192.png", "./icones/atelier-512.png", "./icones/atelier-180.png"
 ];
 
 self.addEventListener("install", e=>{

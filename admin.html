@@ -1263,6 +1263,12 @@ function telaAjustes(){
     <div class="bloco">
       <div class="item"><span>Nome</span><input id="aNome" value="${esc(CFG.nome)}"></div>
       <div class="item"><span>Tipo</span><input id="aRot" value="${esc(CFG.rotulo)}"></div>
+      <div class="item" style="display:block"><span>Logo do app<small>É o ícone que aparece no celular do cliente quando ele instala a sua agenda. Use uma imagem quadrada. Sem logo, fica o da MANHUB.</small></span>
+        <div style="display:flex;align-items:center;gap:14px;margin:10px 0">
+          <img src="${esc(CFG.logo || "icones/cliente-192.png")}" alt="" style="width:64px;height:64px;border-radius:16px;object-fit:cover;border:1px solid var(--borda,#e5e0da);flex:none">
+          <small style="color:var(--suave,#8a817a);font-size:12px">${CFG.logo ? "Seu logo" : "Logo padrão (MANHUB)"}</small></div>
+        <div class="botoes" style="margin-bottom:6px"><label class="btn" style="text-align:center;cursor:pointer"><span id="aLogoTxt">${CFG.logo ? "Trocar logo" : "Enviar meu logo"}</span><input type="file" accept="image/*" id="aLogo" style="display:none"></label>
+          ${CFG.logo ? `<button class="btn linha" id="aLogoTira">Voltar ao padrão</button>` : ""}</div></div>
       <div class="item" style="display:block"><span>Foto de capa<small>Aparece no topo da agenda do cliente</small></span>
         <div class="capa-prev" id="aCapaPrev" style="${CFG.capa ? `background-image:url('${esc(CFG.capa)}');border-style:solid` : ""}">${CFG.capa ? "" : "Sem foto de capa"}</div>
         <div class="botoes" style="margin-bottom:6px"><label class="btn" style="text-align:center;cursor:pointer"><span id="aCapaTxt">${CFG.capa ? "Trocar foto" : "Adicionar foto"}</span><input type="file" accept="image/*" id="aCapa" style="display:none"></label>
@@ -1273,6 +1279,9 @@ function telaAjustes(){
           <span><b>Escolher outra cor</b><small>Toque para abrir a escala de cores</small></span>
           <input type="color" id="aCorLivre" value="${CFG.acento}"></label>
         <div class="previa-cor" id="aPrevia">${previaCor()}</div></div>
+      <div class="item" style="display:block"><span>Visual da agenda do cliente<small>Como seus clientes veem a página de agendamento. O link continua o mesmo.</small></span>
+        <div class="segmento" id="aVisual" style="margin-top:8px"><button data-v="classico" class="${CFG.visual!=='atelier'?'ativo':''}">Clássico (colorido)</button><button data-v="atelier" class="${CFG.visual==='atelier'?'ativo':''}">Atelier (preto e branco)</button></div>
+        <button class="btn linha" id="aVisualVer" style="margin-top:8px">Ver como fica o Atelier</button></div>
     </div>
 
     <div class="rot">Funcionamento</div>
@@ -1323,10 +1332,19 @@ function telaAjustes(){
   $("btnNovoPro").onclick = ()=> formProfissional();
   const campo = (id, chave) => $(id).onchange = e=>{ const v = e.target.value.trim(); if (!v) return aviso("Não pode ficar vazio"); CFG[chave] = v; salvarCfg(); render(); };
   campo("aNome","nome"); campo("aRot","rotulo");
+  $("aLogo").onchange = e=>{ const arq = e.target.files[0]; if (!arq) return; $("aLogoTxt").textContent = "Enviando...";
+    enviarLogo(arq, async url=>{ if (!url){ $("aLogoTxt").textContent = "Tentar outra imagem"; return; }
+      const antiga = CFG.logo; CFG.logo = url; if (await salvarCfg("Logo salvo! Aparece para quem instalar a agenda a partir de agora")) apagarFotos([antiga]); render(); }); };
+  if ($("aLogoTira")) $("aLogoTira").onclick = async ()=>{ const antiga = CFG.logo; delete CFG.logo; if (await salvarCfg("Voltou ao logo padrão")) apagarFotos([antiga]); render(); };
   $("aCapa").onchange = e=>{ const arq = e.target.files[0]; if (!arq) return; $("aCapaTxt").textContent = "Enviando...";
     enviarFoto(arq, 1200, async url=>{ if (!url){ $("aCapaTxt").textContent = "Tentar outra foto"; return; }
       const antiga = CFG.capa; CFG.capa = url; if (await salvarCfg("Foto de capa salva")) apagarFotos([antiga]); render(); }); };
   if ($("aCapaTira")) $("aCapaTira").onclick = async ()=>{ const antiga = CFG.capa; delete CFG.capa; if (await salvarCfg("Foto de capa removida")) apagarFotos([antiga]); render(); };
+  $("aVisual").onclick = async e=>{ const v = e.target.closest("[data-v]"); if (!v || (CFG.visual||"classico") === v.dataset.v) return;
+    const antes = CFG.visual; CFG.visual = v.dataset.v;
+    if (!(await salvarCfg(v.dataset.v === "atelier" ? "Agenda do cliente agora no visual Atelier" : "Agenda do cliente agora no visual Clássico"))) CFG.visual = antes;
+    render(); };
+  $("aVisualVer").onclick = ()=> window.open(new URL("atelier.html?loja=" + NEG.slug + "&previa=1", location.href).href, "_blank");
   $("aCores").onclick = e=>{ const b = e.target.closest("[data-cor]"); if (b) mudarCor(b.dataset.cor, true); };
   /* escala de cores: mostra na hora enquanto arrasta, salva quando solta */
   $("aCorLivre").oninput = e=> mudarCor(e.target.value, false);
@@ -1606,6 +1624,23 @@ function enviarFoto(arq, largMax, pronto){
   leitor.readAsDataURL(arq);
 }
 
+/* logo: recorta um quadrado do centro (512x512) e envia em PNG */
+function enviarLogo(arq, pronto){
+  const leitor = new FileReader();
+  leitor.onload = ()=>{ const img = new Image(); img.onload = ()=>{
+    const lado = Math.min(img.width, img.height), cv = document.createElement("canvas"); cv.width = cv.height = 512;
+    const c = cv.getContext("2d"); c.fillStyle = "#FFFFFF"; c.fillRect(0, 0, 512, 512);
+    c.drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 512, 512);
+    cv.toBlob(async blob=>{
+      const caminho = `${USER.id}/${novoId("logo")}.png`;
+      const {error} = await sb.storage.from("fotos").upload(caminho, blob, {contentType:"image/png"});
+      if (error){ aviso("O logo não foi enviado: " + erroTxt(error)); return pronto(null); }
+      pronto(sb.storage.from("fotos").getPublicUrl(caminho).data.publicUrl);
+    }, "image/png");
+  }; img.onerror = ()=>{ aviso("Não consegui abrir essa imagem. Tente outra (JPG ou PNG)."); pronto(null); }; img.src = leitor.result; };
+  leitor.readAsDataURL(arq);
+}
+
 /* ===== relatórios (dia, semana, mês) ===== */
 let periodoRel = "mes";
 document.addEventListener("click", e=>{ if (e.target.closest("[data-relatorio]")) abrirRelatorios(); });
@@ -1638,7 +1673,7 @@ function abrirRelatorios(){
 
 /* ===== comprovante em imagem ===== */
 function gerarComprovante(d){
-  const W = 720, H = 1000, cor = /^#[0-9a-f]{6}$/i.test(d.acento || "") ? d.acento : "#1D1B19";
+  const W = 720, H = 1080, cor = /^#[0-9a-f]{6}$/i.test(d.acento || "") ? d.acento : "#1D1B19";
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const c = cv.getContext("2d");
   c.fillStyle = "#FAF8F5"; c.fillRect(0, 0, W, H);
@@ -1656,7 +1691,7 @@ function gerarComprovante(d){
     const ls = quebra(val, W - 112).slice(0, 2);
     ls.forEach((l, j)=> c.fillText(l, 56, y + 40 + j * 34));
     y += 76 + ls.length * 34;
-    c.strokeStyle = "#ECE7E1"; c.lineWidth = 2; c.beginPath(); c.moveTo(56, y - 30); c.lineTo(W - 56, y - 30); c.stroke();
+    if (i < linhas.length - 1){ c.strokeStyle = "#ECE7E1"; c.lineWidth = 2; c.beginPath(); c.moveTo(56, y - 30); c.lineTo(W - 56, y - 30); c.stroke(); }
   });
   c.fillStyle = "#8A847D"; c.font = "500 20px Manrope, Arial";
   if (d.clienteNome) c.fillText("Cliente: " + d.clienteNome, 56, H - 70);

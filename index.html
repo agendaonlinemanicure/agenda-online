@@ -347,6 +347,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const PARAMS_VIS = new URLSearchParams(location.search);
 /* =========================================================
    0) CONEXÃO COM O SUPABASE
    A chave "publishable" pode ficar no site: a segurança fica
@@ -920,7 +921,7 @@ setInterval(()=>{ if (!DEMO() && $("painelConta").classList.contains("on")) carr
    d = {negocio, acento, data, hora, dur, servicos[], proNome, total, pagamento, clienteNome}
    ========================================================= */
 function gerarComprovante(d){
-  const W = 720, H = 1000, cor = /^#[0-9a-f]{6}$/i.test(d.acento || "") ? d.acento : "#1D1B19";
+  const W = 720, H = 1080, cor = /^#[0-9a-f]{6}$/i.test(d.acento || "") ? d.acento : "#1D1B19";
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const c = cv.getContext("2d");
   c.fillStyle = "#FAF8F5"; c.fillRect(0, 0, W, H);
@@ -944,7 +945,7 @@ function gerarComprovante(d){
     const ls = quebra(val, W - 112).slice(0, 2);
     ls.forEach((l, j)=> c.fillText(l, 56, y + 40 + j * 34));
     y += 76 + ls.length * 34;
-    c.strokeStyle = "#ECE7E1"; c.lineWidth = 2; c.beginPath(); c.moveTo(56, y - 30); c.lineTo(W - 56, y - 30); c.stroke();
+    if (i < linhas.length - 1){ c.strokeStyle = "#ECE7E1"; c.lineWidth = 2; c.beginPath(); c.moveTo(56, y - 30); c.lineTo(W - 56, y - 30); c.stroke(); }
   });
   c.fillStyle = "#8A847D"; c.font = "500 20px Manrope, Arial";
   if (d.clienteNome) c.fillText("Cliente: " + d.clienteNome, 56, H - 70);
@@ -1090,6 +1091,16 @@ const ehIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platfo
 let pedidoInstalar = null;
 window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); pedidoInstalar = e; });
 window.addEventListener("appinstalled", ()=>{ pedidoInstalar = null; aviso("Agenda instalada no celular!"); document.querySelectorAll("[data-instalar]").forEach(b=>b.remove()); });
+/* ícone do app: logo do salão (se enviou) ou o logo padrão da MANHUB */
+function iconesApp(base, tipo){
+  if (N.logo){
+    document.querySelectorAll('link[rel="apple-touch-icon"], link[rel="icon"]').forEach(l=>l.href = N.logo);
+    return [{src:N.logo, sizes:"512x512", type:"image/png", purpose:"any"}, {src:N.logo, sizes:"512x512", type:"image/png", purpose:"maskable"}];
+  }
+  return [{src: base+`icones/${tipo}-192.png`, sizes:"192x192", type:"image/png", purpose:"any"},
+          {src: base+`icones/${tipo}-512.png`, sizes:"512x512", type:"image/png", purpose:"any"},
+          {src: base+`icones/${tipo}-512.png`, sizes:"512x512", type:"image/png", purpose:"maskable"}];
+}
 function montarManifest(){
   const base = new URL("./", location.href).href;
   const inicio = base + (SLUG ? "?loja=" + encodeURIComponent(SLUG) : "");
@@ -1099,11 +1110,7 @@ function montarManifest(){
     description: "Agende seu horário com " + nome, lang: "pt-BR",
     start_url: inicio, scope: base, display: "standalone", orientation: "portrait",
     background_color: "#FAF8F5", theme_color: "#FAF8F5",
-    icons: [
-      {src: base + "icones/cliente-192.png", sizes: "192x192", type: "image/png", purpose: "any"},
-      {src: base + "icones/cliente-512.png", sizes: "512x512", type: "image/png", purpose: "any"},
-      {src: base + "icones/cliente-512.png", sizes: "512x512", type: "image/png", purpose: "maskable"}
-    ]
+    icons: iconesApp(base, "cliente")
   };
   let link = document.querySelector('link[rel="manifest"]');
   if (!link){ link = document.createElement("link"); link.rel = "manifest"; document.head.appendChild(link); }
@@ -1140,6 +1147,8 @@ async function iniciar(){
   const {data, error} = await sb.rpc("agenda_publica", {p_slug: SLUG});
   if (error) return telaErro("Sem conexão", "Não foi possível carregar a agenda. Confira sua internet e recarregue a página.");
   if (!data || !(data.config.profissionais || []).some(p=>p.ativo !== false)) return telaErro("Agenda não encontrada", "Confira se o link está certo ou fale com o estabelecimento.");
+  /* este estabelecimento escolheu o visual Atelier: abre ele */
+  if (data.config.visual === "atelier" && !PARAMS_VIS.has("previa")){ location.replace("atelier.html?loja=" + encodeURIComponent(SLUG)); return; }
   if (data.config.online === false){ $("nomeNegocio").textContent = data.config.nome; $("nichoRotulo").textContent = data.config.rotulo || "";
     return telaErro("Agendamento pausado", "No momento o estabelecimento pausou os agendamentos online. Tente mais tarde ou fale com o estabelecimento. Seus agendamentos continuam no ícone de perfil, lá em cima."); }
   if (data.liberada === false){ $("nomeNegocio").textContent = data.config.nome; return telaErro("Agenda indisponível", "No momento esta agenda não está recebendo agendamentos. Fale com o estabelecimento."); }
