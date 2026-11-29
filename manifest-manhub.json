@@ -1,0 +1,17 @@
+{
+  "id": "./manhub.html",
+  "name": "Painel MANHUB · Agenda online",
+  "short_name": "MANHUB",
+  "description": "Área da MANHUB: todos os salões, assinaturas e cortesias.",
+  "lang": "pt-BR",
+  "start_url": "./manhub.html",
+  "scope": "./manhub.html",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
+  "icons": [
+    {"src": "icones/manhub-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icones/manhub-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icones/manhub-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

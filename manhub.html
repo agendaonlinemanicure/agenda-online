@@ -6,7 +6,14 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Painel MANHUB · Agenda online</title>
 <meta name="theme-color" content="#FFFFFF">
-<link rel="icon" type="image/png" href="icones/atelier-192.png">
+<!-- APP (PWA) -->
+<link rel="manifest" href="manifest-manhub.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="MANHUB">
+<link rel="apple-touch-icon" href="icones/manhub-180.png">
+<link rel="icon" type="image/png" href="icones/manhub-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -149,8 +156,8 @@ function desenhar(){
   const vis = lista.filter(s=>(filtro === "todos" || s.sit.tipo === filtro || (filtro === "vencida" && s.sit.tipo === "bloq"))
     && (!q || [s.nome, s.slug, s.email, s.tipo].join(" ").toLowerCase().includes(q)));
   $("app").innerHTML = `
-    <header class="topo"><div class="marca"><img src="icones/atelier-192.png" alt=""><div><small>Agenda online</small><b>Painel MANHUB</b></div></div>
-      <button class="sair" id="bSair">Sair</button></header>
+    <header class="topo"><div class="marca"><img src="icones/manhub-192.png" alt="" style="border:1px solid var(--linha)"><div><small>Agenda online</small><b>Painel MANHUB</b></div></div>
+      <div style="display:flex;gap:8px">${instalado() ? "" : `<button class="sair" id="bInstalar" style="background:#111;color:#fff;border-color:#111">📲 Instalar app</button>`}<button class="sair" id="bSair">Sair</button></div></header>
     <main class="conteudo">
       <h1>Estabelecimentos</h1><p class="sub">Todos os salões que usam a agenda. Aqui você acompanha quem paga e libera cortesias.</p>
       <div class="nums">
@@ -168,6 +175,7 @@ function desenhar(){
       <div id="lista">${vis.length ? vis.map(cartao).join("") : `<div class="vazio">Nenhum estabelecimento aqui.</div>`}</div>
     </main>`;
   $("bSair").onclick = ()=> sb.auth.signOut();
+  if ($("bInstalar")) $("bInstalar").onclick = instalarApp;
   $("filtros").onclick = e=>{ const b = e.target.closest("[data-f]"); if (b){ filtro = b.dataset.f; desenhar(); } };
   $("busca").oninput = e=>{ busca = e.target.value; const p = e.target.selectionStart; desenhar(); $("busca").focus(); $("busca").setSelectionRange(p, p); };
 }
@@ -230,6 +238,21 @@ async function tirarCortesia(s, botao){
   if (error) return aviso("Não salvou: " + error.message);
   aviso(`Cortesia retirada. ${s.nome} volta a seguir o teste/assinatura.`); carregar();
 }
+
+/* ===== app (PWA) ===== */
+const instalado = ()=> matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const ehIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let pedidoInstalar = null;
+window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); pedidoInstalar = e; });
+window.addEventListener("appinstalled", ()=>{ pedidoInstalar = null; aviso("Painel MANHUB instalado!"); if ($("bInstalar")) $("bInstalar").remove(); });
+async function instalarApp(){
+  if (pedidoInstalar){ pedidoInstalar.prompt(); await pedidoInstalar.userChoice.catch(()=>{}); pedidoInstalar = null; return; }
+  abrir(`<h3>Instalar o Painel MANHUB</h3><p class="sub">Fica com o ícone M preto e dourado, separado do painel dos salões.</p>
+    ${ehIOS ? `<p style="font-size:13.5px;line-height:1.9">1. Abra este endereço no <b>Safari</b>.<br>2. Toque em <b>Compartilhar</b> (quadrado com seta).<br>3. Toque em <b>“Adicionar à Tela de Início”</b>.<br>4. Toque em <b>Adicionar</b>.</p>`
+     : `<p style="font-size:13.5px;line-height:1.9"><b>No celular (Android):</b><br>1. Abra este endereço no <b>Chrome</b>.<br>2. Toque nos <b>três pontinhos ⋮</b>.<br>3. Toque em <b>“Instalar app”</b> ou <b>“Adicionar à tela inicial”</b>.<br><br><b>No computador (Chrome ou Edge):</b><br>1. Clique no ícone de <b>instalar</b> (monitor com seta) no fim da barra de endereço.<br>2. Clique em <b>Instalar</b>.</p>`}
+    <button class="btn" onclick="fechar()">Entendi</button>`);
+}
+if ("serviceWorker" in navigator) window.addEventListener("load", ()=> navigator.serviceWorker.register("sw.js").catch(()=>{}));
 
 /* ===== início ===== */
 sb.auth.onAuthStateChange((ev, sessao)=>{
