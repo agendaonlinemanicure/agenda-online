@@ -358,6 +358,31 @@ function erroTxt(error){
   if (/duplicate key|negocios_slug/i.test(m)) return "Esse link já está em uso. Escolha outro.";
   return m || "Algo deu errado. Tente de novo.";
 }
+/* apaga fotos do armazenamento (só as que são deste sistema) */
+function apagarFotos(urls){
+  const marca = "/storage/v1/object/public/fotos/";
+  const caminhos = (urls || []).filter(u=>u && u.includes(marca)).map(u=>decodeURIComponent(u.split(marca)[1].split("?")[0]));
+  if (caminhos.length) sb.storage.from("fotos").remove(caminhos).catch(()=>{});
+}
+async function apagarTodasAsFotos(){
+  const {data} = await sb.storage.from("fotos").list(USER.id, {limit: 1000});
+  if (data && data.length) await sb.storage.from("fotos").remove(data.map(f=>`${USER.id}/${f.name}`));
+}
+/* apaga muitos registros de uma tabela, em partes */
+async function apagarIds(tabela, ids){
+  for (let i = 0; i < ids.length; i += 200){
+    const {error} = await sb.from(tabela).delete().eq("negocio_id", NEG.id).in("id", ids.slice(i, i + 200));
+    if (error) throw error;
+  }
+}
+/* botão que pede um segundo toque para confirmar */
+function confirmar2x(botao, texto){
+  if (botao.dataset.ok === "1") return true;
+  botao.dataset.ok = "1"; botao.dataset.txt = botao.textContent; botao.textContent = texto || "Toque de novo para confirmar";
+  setTimeout(()=>{ if (botao.isConnected && botao.dataset.ok === "1"){ botao.dataset.ok = ""; botao.textContent = botao.dataset.txt; } }, 5000);
+  return false;
+}
+
 /* guarda no Supabase e avisa se der erro */
 async function gravar(promessa, ok){
   const {error} = await promessa;
@@ -619,11 +644,13 @@ function render(){
 
 /* ===== painel deslizante ===== */
 function abrirPainel(titulo, html, montar){
+  rodarAoFechar();
   $("pTitulo").textContent = titulo; $("pCorpo").innerHTML = html; $("pCorpo").scrollTop = 0; delete $("pCorpo").dataset.cli;
   $("painel").classList.add("on"); $("fundo").classList.add("on");
   if (montar) montar();
 }
-function fecharPainel(){ $("painel").classList.remove("on"); $("fundo").classList.remove("on"); if (document.activeElement) document.activeElement.blur(); }
+function rodarAoFechar(){ const p = $("painel"), f = p && p._aoFechar; if (p) p._aoFechar = null; if (f) f(); }
+function fecharPainel(){ rodarAoFechar(); $("painel").classList.remove("on"); $("fundo").classList.remove("on"); if (document.activeElement) document.activeElement.blur(); }
 
 /* =========================================================
    CARTÃO DE AGENDAMENTO + AÇÕES
@@ -640,7 +667,7 @@ function cartaoAg(a, mostrarData){
       <div class="cab"><b>${esc(a.clienteNome || "Cliente")}</b>${pill(a.status)}</div>
       <p>${esc(a.servicos.join(" + "))}<br>${p ? esc(p.nome) + " · " : ""}${dinheiro(a.total)} · ${esc(a.pagamento)}${a.obs ? `<br><i>“${esc(a.obs)}”</i>` : ""}
         ${a.status==="confirmado" ? `<br><span class="lemb">${a.lembretes===false ? "Cliente não quer lembretes" : `Lembretes: 1 dia ${a.lembrete24?"✓":"·"} &nbsp; 1 hora ${a.lembrete1h?"✓":"·"}`}</span>` : ""}</p>
-      <div class="acoes">${acoes}${a.clienteZap ? `<button class="zap" data-zap="${a.id}">WhatsApp</button>` : ""}</div>
+      <div class="acoes">${acoes}${a.clienteZap ? `<button class="zap" data-zap="${a.id}">WhatsApp</button>` : ""}<button data-excluir-ag="${a.id}" style="color:#A33">Excluir</button></div>
     </div></div>`;
 }
 document.addEventListener("click", e=>{
@@ -668,6 +695,16 @@ document.addEventListener("click", e=>{
     }[a.status];
     window.open(linkZap(a.clienteZap, msg), "_blank");
   }
+});
+
+document.addEventListener("click", e=>{
+  const b = e.target.closest("[data-excluir-ag]"); if (!b) return;
+  if (!confirmar2x(b, "Toque de novo para excluir")) return;
+  const id = +b.dataset.excluirAg;
+  ags = ags.filter(x=>x.id !== id);
+  const cli = $("pCorpo") && $("pCorpo").dataset.cli;
+  render(); if (cli && $("painel").classList.contains("on")) abrirFicha(cli);
+  gravar(sb.from("agendamentos").delete().eq("id", id), "Agendamento excluído");
 });
 
 /* =========================================================
@@ -976,9 +1013,24 @@ function abrirFicha(chave){
     <button class="btn cheio" id="fSalvar">Salvar ficha</button>
     <div class="rot">Histórico</div>
     ${c.proxima ? `<div class="rot" style="margin-top:0;font-size:11px">Próximo horário</div>${cartaoAg(c.proxima, true)}` : ""}
-    <div class="bloco">${hist.length ? hist.map(a=>`<div class="hist"><div><b style="font-size:13.5px">${esc(a.servicos.join(" + "))}</b><br><span>${dataCurta(a.data)} às ${a.hora} · ${esc(a.proNome)}</span></div><div style="text-align:right">${dinheiro(a.total)}<br>${pill(a.status)}</div></div>`).join("") : `<p class="sub" style="padding:12px 0;margin:0">Ainda sem atendimentos.</p>`}</div>`, ()=>{
+    <div class="bloco">${hist.length ? hist.map(a=>`<div class="hist"><div><b style="font-size:13.5px">${esc(a.servicos.join(" + "))}</b><br><span>${dataCurta(a.data)} às ${a.hora} · ${esc(a.proNome)}</span></div><div style="text-align:right">${dinheiro(a.total)}<br>${pill(a.status)}</div></div>`).join("") : `<p class="sub" style="padding:12px 0;margin:0">Ainda sem atendimentos.</p>`}</div>
+    <button class="btn cheio perigo" id="fExcluir" style="margin-top:14px">Excluir cliente</button>
+    <p class="sub" style="font-size:12px;margin-top:6px">Apaga a ficha e todos os agendamentos desse cliente${c.proxima ? ", inclusive o próximo horário marcado" : ""}.</p>`, ()=>{
     $("pCorpo").dataset.cli = chave;
     if ($("fZap")) $("fZap").onclick = ()=> window.open(linkZap(c.zap, `Olá, ${c.nome}! Aqui é do ${CFG.nome}.`), "_blank");
+    $("fExcluir").onclick = async ()=>{
+      const b = $("fExcluir");
+      if (!confirmar2x(b, `Toque de novo: apaga a ficha e ${c.ags.length} agendamento(s)`)) return;
+      b.disabled = true;
+      try {
+        await apagarIds("agendamentos", c.ags.map(a=>a.id));
+        const regs = clientes.filter(x=>(soNumeros(x.zap) || x.nome) === chave);
+        if (regs.length) await apagarIds("clientes", regs.map(x=>x.id));
+        const idsAg = new Set(c.ags.map(a=>a.id)), idsCli = new Set(regs.map(x=>x.id));
+        ags = ags.filter(a=>!idsAg.has(a.id)); clientes = clientes.filter(x=>!idsCli.has(x.id));
+        fecharPainel(); render(); aviso("Cliente excluído");
+      } catch(err){ b.disabled = false; aviso("Não apagou: " + erroTxt(err)); await recarregar(); render(); }
+    };
     $("fSalvar").onclick = async ()=>{
       const niver = $("fNiver").value || null, notas = $("fNotas").value.trim();
       let r = clientes.find(x=>(soNumeros(x.zap) || x.nome) === chave);
@@ -1161,7 +1213,17 @@ function telaAjustes(){
     </div>
     <button class="btn cheio" id="aSalvarAcesso">Trocar senha</button>
     <button class="btn cheio linha" id="aSair">Sair do painel</button>
-    <button class="btn cheio perigo" id="aZerar">Apagar tudo e começar do zero</button>`;
+
+    <div class="rot">Apagar dados</div>
+    <p class="sub" style="margin-top:-4px">Apagar não tem volta.</p>
+    <button class="btn cheio perigo" id="aZerar">Apagar tudo e começar do zero</button>
+    <p class="sub" style="font-size:12px;margin:6px 2px 0">Apaga a agenda inteira: serviços, profissionais, fotos, clientes e agendamentos. Sua conta continua.</p>
+    <button class="btn cheio perigo" id="aExcluirConta" style="margin-top:12px">Excluir minha conta</button>
+    <p class="sub" style="font-size:12px;margin:6px 2px 0">Apaga tudo acima e também o seu login (${esc(USER.email)}).</p>
+
+    <div class="rot">Relatórios</div>
+    <button class="btn cheio perigo" id="aZerarRel">Zerar relatórios${finalizados().length ? ` (${finalizados().length})` : ""}</button>
+    <p class="sub" style="font-size:12px;margin:6px 2px 0">Apaga os agendamentos já finalizados (concluídos, cancelados, recusados, faltas e pedidos vencidos sem resposta) e os bloqueios de dias que já passaram. Os horários marcados daqui para frente continuam. Os números de "Recebido no mês" e o histórico dos clientes recomeçam do zero.</p>`;
 
   document.querySelectorAll("[data-pro]").forEach(b=>b.onclick = ()=> formProfissional(b.dataset.pro));
   $("btnNovoPro").onclick = ()=> formProfissional();
@@ -1194,15 +1256,41 @@ function telaAjustes(){
   $("aSair").onclick = ()=> sb.auth.signOut();
   $("aZerar").onclick = async ()=>{
     const b = $("aZerar");
-    if (b.dataset.ok !== "1"){ b.dataset.ok = "1"; b.textContent = "Tem certeza? Apaga agenda, clientes e horários. Toque de novo"; return; }
+    if (!confirmar2x(b, "Tem certeza? Apaga agenda, clientes e horários. Toque de novo")) return;
     b.disabled = true;
+    await apagarTodasAsFotos().catch(()=>{});
     const {error} = await sb.from("negocios").delete().eq("id", NEG.id);
     if (error){ b.disabled = false; return aviso("Não apagou: " + erroTxt(error)); }
     if (canal) sb.removeChannel(canal);
-    logado = false; NEG = null; CFG = null; ags = []; clientes = []; bloqueios = [];
+    logado = false; NEG = null; CFG = null; ags = []; clientes = []; bloqueios = []; idsConhecidos = null;
     telaSetup();
   };
+  $("aExcluirConta").onclick = async ()=>{
+    const b = $("aExcluirConta");
+    if (!confirmar2x(b, "Tem certeza? Apaga tudo e o seu login. Toque de novo")) return;
+    b.disabled = true;
+    await apagarTodasAsFotos().catch(()=>{});
+    const {error} = await sb.rpc("excluir_minha_conta");
+    if (error){ b.disabled = false; return aviso("Não apagou: " + erroTxt(error)); }
+    await sb.auth.signOut().catch(()=>{});
+    setTimeout(()=> aviso("Conta excluída"), 300);
+  };
+  $("aZerarRel").onclick = async ()=>{
+    const b = $("aZerarRel"), lista = finalizados(), velhos = bloqueios.filter(x=>x.data < hojeK());
+    if (!lista.length && !velhos.length) return aviso("Não há nada finalizado para apagar");
+    if (!confirmar2x(b, `Toque de novo para apagar ${lista.length} agendamento(s)`)) return;
+    b.disabled = true;
+    try {
+      await apagarIds("agendamentos", lista.map(a=>a.id));
+      await apagarIds("bloqueios", velhos.map(x=>x.id));
+      const fora = new Set(lista.map(a=>a.id)), foraB = new Set(velhos.map(x=>x.id));
+      ags = ags.filter(a=>!fora.has(a.id)); bloqueios = bloqueios.filter(x=>!foraB.has(x.id));
+      render(); aviso(`Relatórios zerados · ${lista.length} agendamento(s) apagado(s)`);
+    } catch(err){ aviso("Não apagou: " + erroTxt(err)); await recarregar(); render(); }
+  };
 }
+const FINAIS = ["concluido","cancelado","recusado","faltou"];
+const finalizados = ()=> ags.filter(a=>FINAIS.includes(a.status) || (a.status === "aguardando" && a.data < hojeK()));
 function formLembretes(){
   const L = cfgLembrete();
   const exemplo = {clienteNome:"Maria Souza", servicos:[CFG.servicos[0]?.nome || "Serviço"], pro:CFG.profissionais[0]?.id, proNome:CFG.profissionais[0]?.nome || "", data:chaveData(somaDias(hoje0(),1)), hora:"14:00"};
@@ -1234,10 +1322,12 @@ function formProfissional(id){
   const p = id ? proPorId(id) : {nome:"", esp:"", bio:"", foto:"", folga:[], servicos:CFG.servicos.map(s=>s.id), ativo:true, nota:"5,0", aval:0,
     cor:[clarear(CFG.acento,.15), escurecer(CFG.acento,.35)]};
   const servs = [...p.servicos], folga = [...p.folga];
-  let foto = p.foto, enviandoFoto = false;
+  let foto = p.foto, enviandoFoto = false, salvo = false;
+  const enviadasAgora = [];   // fotos enviadas neste formulário
   abrirPainel(id ? "Editar profissional" : "Novo profissional", `
     <div class="foto-capa" id="pCapa" style="background:linear-gradient(150deg,${p.cor[0]},${p.cor[1]})">${foto ? `<img src="${esc(foto)}">` : esc(p.nome[0] || "+")}
-      <label><span id="pFotoTxt">${foto ? "Trocar foto de capa" : "Adicionar foto de capa"}</span><input type="file" accept="image/*" id="pFoto"></label></div>
+      <label><span id="pFotoTxt">${foto ? "Trocar foto de capa" : "Adicionar foto de capa"}</span><input type="file" accept="image/*" id="pFoto"></label>
+      <button id="pTiraFoto" style="position:absolute;left:10px;bottom:10px;border:0;background:rgba(255,255,255,.92);color:#A33;font-family:var(--sans);font-size:12.5px;font-weight:700;padding:8px 12px;border-radius:12px;${foto ? "" : "display:none"}">Remover foto</button></div>
     <div class="campo"><label>Nome</label><input id="pNome" value="${esc(p.nome)}" placeholder="Como aparece para o cliente"></div>
     <div class="campo"><label>Especialidade</label><input id="pEsp" value="${esc(p.esp)}" placeholder="Ex.: Nail designer"></div>
     <div class="campo"><label>Sobre (aparece no carrossel)</label><textarea id="pBio" rows="2" placeholder="Uma frase sobre o trabalho">${esc(p.bio)}</textarea></div>
@@ -1249,6 +1339,13 @@ function formProfissional(id){
     <button class="btn cheio" id="pSalvar">Salvar</button>
     ${id ? `<button class="btn cheio perigo" id="pExcluir">Excluir profissional</button>` : ""}`, ()=>{
     alternarMarca($("pServs"), "ps", servs);
+    /* fechou sem salvar: apaga as fotos que foram enviadas à toa */
+    $("painel")._aoFechar = ()=>{ if (!salvo) apagarFotos(enviadasAgora); };
+    $("pTiraFoto").onclick = ()=>{
+      foto = "";
+      $("pCapa").querySelectorAll("img").forEach(x=>x.remove());
+      $("pTiraFoto").style.display = "none"; $("pFotoTxt").textContent = "Adicionar foto de capa";
+    };
     $("pFolga").onclick = e=>{ const b = e.target.closest("[data-fg]"); if (!b) return; const i = +b.dataset.fg; const j = folga.indexOf(i); j >= 0 ? folga.splice(j,1) : folga.push(i); b.classList.toggle("on"); };
     $("pAtivo").onclick = e=> e.currentTarget.classList.toggle("on");
     /* a foto é reduzida no próprio celular e enviada para o armazenamento do Supabase */
@@ -1266,6 +1363,7 @@ function formProfissional(id){
           if (!$("pCapa")) return;
           if (error){ $("pFotoTxt").textContent = "Tentar outra foto"; return aviso("A foto não foi enviada: " + erroTxt(error)); }
           foto = sb.storage.from("fotos").getPublicUrl(caminho).data.publicUrl;
+          enviadasAgora.push(foto); $("pTiraFoto").style.display = "";
           $("pCapa").querySelectorAll("img").forEach(x=>x.remove());
           if ($("pCapa").firstChild && $("pCapa").firstChild.nodeType === 3) $("pCapa").firstChild.textContent = "";
           $("pCapa").insertAdjacentHTML("afterbegin", `<img src="${esc(foto)}">`);
@@ -1280,6 +1378,8 @@ function formProfissional(id){
       if (!nome) return aviso("Digite o nome");
       if (!servs.length) return aviso("Marque pelo menos um serviço");
       const novo = {...p, id: id || novoId("p"), nome, esp:$("pEsp").value.trim() || "Profissional", bio:$("pBio").value.trim(), foto, folga:[...folga].sort(), servicos:[...servs], ativo:$("pAtivo").classList.contains("on")};
+      apagarFotos([p.foto, ...enviadasAgora].filter(u=>u && u !== foto));   // fotos que deixaram de ser usadas
+      salvo = true;
       if (id) Object.assign(p, novo); else CFG.profissionais.push(novo);
       if (!CFG.profissionais.some(x=>x.ativo!==false)) { (id ? p : novo).ativo = true; aviso("Deixe pelo menos um profissional ativo"); }
       salvarCfg(); fecharPainel(); render();
@@ -1289,6 +1389,7 @@ function formProfissional(id){
       if ($("pExcluir").dataset.ok !== "1"){ $("pExcluir").dataset.ok = "1"; $("pExcluir").textContent = "Toque de novo para confirmar"; return; }
       CFG.profissionais = CFG.profissionais.filter(x=>x.id!==id);
       if (!CFG.profissionais.some(x=>x.ativo!==false)) CFG.profissionais[0].ativo = true;
+      apagarFotos([p.foto, ...enviadasAgora]); salvo = true;
       salvarCfg("Profissional excluído"); fecharPainel(); render();
     };
   });

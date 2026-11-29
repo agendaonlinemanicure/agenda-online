@@ -938,10 +938,14 @@ async function carregarMeus(){
   if (!$("listaMeus") || $("listaMeus").querySelector('[data-ok="1"]')) return;   // não atrapalha quem está cancelando
   if (error){ $("listaMeus").innerHTML = `<p class="sub">Não foi possível carregar agora. Tente de novo.</p>`; return; }
   const meus = (data || []).sort((a,b)=>(b.data+b.hora).localeCompare(a.data+a.hora));
+  /* agendamentos que o estabelecimento já apagou somem da lista deste aparelho */
+  const existem = new Set(meus.map(a=>a.token));
+  if (existem.size !== tk.length) guardar("tokens", tk.filter(t=>existem.has(t.token)));
   $("listaMeus").innerHTML = meus.length ? meus.map(a=>`
     <div class="ag"><header><div><b>${esc((a.servicos||[]).join(" + "))}</b>
       <p>${esc(a.proNome)} · ${esc(a.negocio)}<br>${dataLonga(a.data)} às ${a.hora}<br>${esc(a.pagamento)} · ${dinheiro(Number(a.total))}</p></div>${statusPill(a.status)}</header>
-      ${["aguardando","confirmado"].includes(a.status) ? `<div class="acoes"><button data-cancelar="${a.id}" data-token="${a.token}">Cancelar</button></div>` : ""}
+      <div class="acoes">${["aguardando","confirmado"].includes(a.status) ? `<button data-cancelar="${a.id}" data-token="${a.token}">Cancelar</button>`
+        : `<button data-remover="${a.token}">Remover da lista</button>`}</div>
     </div>`).join("") : `<p class="sub">Você ainda não tem agendamentos neste aparelho.</p>`;
 }
 function mascaraZap(e){
@@ -957,6 +961,8 @@ function atualizarAvatar(){
 $("contaCorpo").addEventListener("click", async e=>{
   const n = e.target.closest("[data-nicho]");
   if (n){ trocarNicho(n.dataset.nicho); desenharConta(); return; }
+  const r = e.target.closest("[data-remover]");
+  if (r){ guardar("tokens", ler("tokens", []).filter(t=>t.token !== r.dataset.remover)); carregarMeus(); aviso("Removido da lista"); return; }
   const c = e.target.closest("[data-cancelar]");
   if (c){
     if (c.dataset.ok !== "1"){ c.dataset.ok = "1"; c.textContent = "Toque de novo para cancelar"; return; }
