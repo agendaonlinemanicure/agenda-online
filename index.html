@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Agenda Online</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --fundo:#FAF8F5;
+    --tinta:#1D1B19;
+    --suave:#8A847D;
+    --linha:#ECE7E1;
+    --cartao:#FFFFFF;
+    --acento:#B9787A;          /* muda conforme o tipo de negócio */
+    --acento-claro:#F4E9E7;
+    --serif:'DM Serif Display',Georgia,serif;
+    --sans:'Manrope',Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;background:var(--fundo)}
+  body{font-family:var(--sans);color:var(--tinta);overflow:hidden}
+  button{font-family:inherit;color:inherit;cursor:pointer}
+  .app{position:relative;max-width:480px;height:100%;margin:0 auto;display:flex;flex-direction:column;overflow:clip;background:var(--fundo)}
+
+  /* ===== TOPO ===== */
+  .topo{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 6px;flex:none}
+  .marca small{display:block;font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--suave);font-weight:600}
+  .marca h1{font-family:var(--serif);font-weight:400;font-size:24px;line-height:1.1}
+  .avatar{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--linha);background:var(--cartao);display:grid;place-items:center;font-weight:700;font-size:14px}
+  .avatar svg{width:18px;height:18px}
+  .avatar.logado{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+
+  /* ===== ETAPAS ===== */
+  .etapas{display:flex;align-items:center;gap:10px;padding:10px 20px 4px;flex:none}
+  .voltar{width:32px;height:32px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;transition:opacity .2s}
+  .voltar svg{width:18px;height:18px}
+  .voltar.oculto{opacity:0;pointer-events:none}
+  .progresso{flex:1}
+  .progresso .barras{display:flex;gap:5px}
+  .progresso .barras span{flex:1;height:3px;border-radius:2px;background:var(--linha);transition:background .3s}
+  .progresso .barras span.feito{background:var(--acento)}
+  .progresso p{font-size:11.5px;color:var(--suave);margin-top:6px;font-weight:500}
+
+  .palco{position:relative;flex:1;min-height:0}
+  .passo{position:absolute;inset:0;overflow-y:auto;padding:8px 20px 24px;transition:transform .4s cubic-bezier(.22,.8,.3,1),opacity .3s}
+  .passo::-webkit-scrollbar{display:none}
+  .passo.antes{transform:translateX(-30%);opacity:0;pointer-events:none}
+  .passo.depois{transform:translateX(30%);opacity:0;pointer-events:none}
+  .titulo{font-family:var(--serif);font-weight:400;font-size:27px;line-height:1.15;margin:6px 0 4px}
+  .sub{font-size:13.5px;color:var(--suave);margin-bottom:16px}
+
+  /* ===== CARROSSEL DE PROFISSIONAIS ===== */
+  .carrossel{position:relative;height:410px;touch-action:pan-y;margin:0 -20px;user-select:none}
+  .pro{position:absolute;left:50%;top:50%;width:66vw;max-width:290px;height:390px;border-radius:26px;overflow:hidden;background:var(--cartao);
+       box-shadow:0 18px 40px -18px rgba(29,27,25,.35);transition:transform .42s cubic-bezier(.22,.8,.3,1),opacity .4s,filter .4s;cursor:pointer}
+  .pro.arrastando{transition:none}
+  .pro.lado{filter:saturate(.6)}
+  .capa{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+  .capa img{width:100%;height:100%;object-fit:cover}
+  .monograma{font-family:var(--serif);font-size:150px;color:rgba(255,255,255,.35);line-height:1;transform:translateY(-30px)}
+  .pro .info{position:absolute;left:0;right:0;bottom:0;padding:70px 20px 20px;color:#fff;background:linear-gradient(to top,rgba(20,18,16,.85),rgba(20,18,16,.45) 55%,transparent)}
+  .pro .info h3{font-family:var(--serif);font-weight:400;font-size:28px;line-height:1.05}
+  .pro .info .esp{font-size:13px;opacity:.9;margin-top:3px}
+  .pro .info .meta{display:flex;gap:10px;margin-top:10px;font-size:12px;font-weight:600}
+  .pro .info .meta span{background:rgba(255,255,255,.18);backdrop-filter:blur(6px);padding:4px 10px;border-radius:20px}
+  .pro.lado .info .meta,.pro.lado .info .esp{opacity:0}
+  .pontos{display:flex;justify-content:center;gap:6px;margin-top:6px}
+  .pontos span{width:6px;height:6px;border-radius:3px;background:var(--linha);transition:.3s}
+  .pontos span.ativo{width:18px;background:var(--tinta)}
+  .bio{text-align:center;font-size:13.5px;color:var(--suave);margin:14px 10px 0;line-height:1.5;min-height:40px}
+
+  /* cabeçalho do profissional escolhido */
+  .mini-pro{display:flex;align-items:center;gap:12px;background:var(--cartao);border:1px solid var(--linha);border-radius:18px;padding:10px;margin-bottom:16px}
+  .mini-pro .capa{position:relative;inset:auto;width:46px;height:46px;border-radius:14px;flex:none}
+  .mini-pro .capa .monograma{font-size:26px;transform:none;color:rgba(255,255,255,.8)}
+  .mini-pro b{display:block;font-family:var(--serif);font-weight:400;font-size:18px}
+  .mini-pro small{font-size:12px;color:var(--suave)}
+  .mini-pro button{margin-left:auto;border:0;background:transparent;font-size:12.5px;font-weight:600;color:var(--acento);padding:8px}
+
+  /* ===== SERVIÇOS ===== */
+  .chips{display:flex;gap:8px;overflow-x:auto;margin:0 -20px 14px;padding:0 20px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;border:1px solid var(--linha);background:var(--cartao);border-radius:20px;padding:8px 15px;font-size:13px;font-weight:600;transition:.2s}
+  .chip.ativo{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+  .servico{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--cartao);border:1.5px solid var(--linha);border-radius:18px;padding:14px 16px;margin-bottom:10px;transition:.2s}
+  .servico .txt{flex:1}
+  .servico b{display:block;font-size:15px;font-weight:600}
+  .servico small{font-size:12.5px;color:var(--suave)}
+  .servico .valor{font-weight:700;font-size:14.5px}
+  .tag-pac{font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;background:var(--acento);color:#fff;padding:2px 7px;border-radius:8px;margin-left:4px;vertical-align:2px}
+  .economia{display:block;color:var(--acento)!important;font-weight:700}
+  .servico .valor s{display:block;font-size:11.5px;font-weight:500;color:var(--suave);text-align:right}
+  .marca-check{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--linha);display:grid;place-items:center;flex:none;transition:.2s}
+  .marca-check svg{width:12px;height:12px;opacity:0}
+  .servico.sel{border-color:var(--acento);background:var(--acento-claro)}
+  .servico.sel .marca-check{background:var(--acento);border-color:var(--acento)}
+  .servico.sel .marca-check svg{opacity:1}
+
+  /* ===== HORÁRIOS ===== */
+  .segmento{display:flex;background:var(--linha);border-radius:14px;padding:4px;margin-bottom:16px}
+  .segmento button{flex:1;border:0;background:transparent;padding:9px;border-radius:10px;font-size:13px;font-weight:600;color:var(--suave);transition:.2s}
+  .segmento button.ativo{background:var(--cartao);color:var(--tinta);box-shadow:0 2px 8px rgba(0,0,0,.06)}
+  .dias{display:flex;gap:8px;overflow-x:auto;margin:0 -20px 18px;padding:2px 20px;scrollbar-width:none;scroll-behavior:smooth}
+  .dias::-webkit-scrollbar{display:none}
+  .dia{flex:none;width:54px;border:1.5px solid var(--linha);background:var(--cartao);border-radius:16px;padding:9px 0;text-align:center;transition:.2s}
+  .dia small{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--suave);font-weight:600}
+  .dia b{display:block;font-size:18px;font-weight:700;margin-top:2px}
+  .dia i{display:block;width:5px;height:5px;border-radius:50%;background:var(--acento);margin:4px auto 0}
+  .dia.sem i{background:transparent}
+  .dia.sem{opacity:.45}
+  .dia.ativo{background:var(--tinta);border-color:var(--tinta);color:#fff}
+  .dia.ativo small{color:rgba(255,255,255,.7)}
+  .dia.ativo i{background:#fff}
+  .periodo{font-size:11.5px;text-transform:uppercase;letter-spacing:1.3px;color:var(--suave);font-weight:700;margin:4px 0 10px}
+  .grade{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px}
+  .hora{border:1.5px solid var(--linha);background:var(--cartao);border-radius:12px;padding:11px 0;font-size:14px;font-weight:600;transition:.2s}
+  .hora.ativo{background:var(--acento);border-color:var(--acento);color:#fff}
+  .nada{text-align:center;padding:30px 10px;color:var(--suave);font-size:14px}
+  .nada button{margin-top:12px;border:1.5px solid var(--tinta);background:transparent;border-radius:12px;padding:10px 16px;font-weight:600;font-size:13px}
+
+  .nav-periodo{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .nav-periodo b{font-family:var(--serif);font-weight:400;font-size:20px;text-transform:capitalize}
+  .nav-periodo button{width:34px;height:34px;border-radius:50%;border:1px solid var(--linha);background:var(--cartao);display:grid;place-items:center}
+  .nav-periodo button:disabled{opacity:.3}
+  .nav-periodo svg{width:16px;height:16px}
+
+  .semana-dia{background:var(--cartao);border:1px solid var(--linha);border-radius:16px;padding:12px 14px;margin-bottom:9px}
+  .semana-dia header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+  .semana-dia header b{font-size:14px;font-weight:700;text-transform:capitalize}
+  .semana-dia header small{font-size:12px;color:var(--suave)}
+  .linha-horas{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+  .linha-horas::-webkit-scrollbar{display:none}
+  .linha-horas .hora{flex:none;padding:7px 12px;font-size:13px;border-radius:10px}
+  .semana-dia.fechado{opacity:.5}
+
+  .cal-cab,.cal{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+  .cal-cab span{font-size:11px;font-weight:700;color:var(--suave);padding-bottom:8px}
+  .cal button{aspect-ratio:1;border:0;background:transparent;border-radius:50%;font-size:14px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;margin:2px}
+  .cal button i{width:5px;height:5px;border-radius:50%}
+  .cal button.livre i{background:var(--acento)}
+  .cal button.poucos i{background:#D9A441}
+  .cal button:disabled{color:#cfc9c2;cursor:default}
+  .cal button.hoje{box-shadow:inset 0 0 0 1.5px var(--linha)}
+  .cal button.ativo{background:var(--tinta);color:#fff}
+  .cal button.ativo i{background:#fff}
+  .legenda{display:flex;gap:16px;justify-content:center;font-size:11.5px;color:var(--suave);margin-top:12px}
+  .legenda span{display:flex;align-items:center;gap:5px}
+  .legenda i{width:7px;height:7px;border-radius:50%}
+
+  /* ===== PAGAMENTO ===== */
+  .opcao{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--cartao);border:1.5px solid var(--linha);border-radius:18px;padding:15px 16px;margin-bottom:10px;transition:.2s}
+  .opcao .ic{width:40px;height:40px;border-radius:12px;background:var(--fundo);display:grid;place-items:center;flex:none}
+  .opcao .ic svg{width:20px;height:20px}
+  .opcao b{display:block;font-size:15px;font-weight:600}
+  .opcao small{font-size:12.5px;color:var(--suave)}
+  .opcao .txt{flex:1}
+  .opcao.sel{border-color:var(--acento);background:var(--acento-claro)}
+  .opcao.sel .marca-check{background:var(--acento);border-color:var(--acento)}
+  .opcao.sel .marca-check svg{opacity:1}
+  .rot{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--suave);margin:18px 0 8px}
+  textarea,input{width:100%;border:1.5px solid var(--linha);border-radius:14px;padding:13px 14px;font-family:var(--sans);font-size:14px;color:var(--tinta);background:var(--cartao);outline:none;resize:none}
+  textarea:focus,input:focus{border-color:var(--tinta)}
+  .aviso-pag{display:flex;gap:10px;font-size:12.5px;color:var(--suave);background:var(--cartao);border:1px dashed var(--linha);border-radius:14px;padding:12px 14px;line-height:1.5;margin-top:6px}
+
+  /* ===== RESUMO ===== */
+  .resumo{background:var(--cartao);border:1px solid var(--linha);border-radius:24px;overflow:hidden}
+  .resumo .topo-res{position:relative;height:130px}
+  .resumo .topo-res .capa{position:absolute;inset:0}
+  .resumo .topo-res .monograma{font-size:90px;transform:none}
+  .resumo .topo-res div.nome{position:absolute;left:18px;bottom:14px;color:#fff;z-index:2}
+  .resumo .topo-res div.nome b{font-family:var(--serif);font-weight:400;font-size:24px;display:block}
+  .resumo .topo-res div.nome small{font-size:12.5px;opacity:.9}
+  .resumo .topo-res::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(20,18,16,.75),transparent 70%)}
+  .linhas{padding:6px 18px 16px}
+  .lin{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--linha);font-size:14px}
+  .lin:last-child{border-bottom:0}
+  .lin span{color:var(--suave)}
+  .lin b{font-weight:600;text-align:right}
+  .lin.total b{font-size:18px}
+  .nota{font-size:12.5px;color:var(--suave);text-align:center;margin-top:14px;line-height:1.5}
+
+  /* ===== SUCESSO ===== */
+  .sucesso{text-align:center;padding-top:40px}
+  .sucesso .selo{width:84px;height:84px;border-radius:50%;background:var(--acento-claro);display:grid;place-items:center;margin:0 auto 20px;animation:surge .5s cubic-bezier(.3,1.6,.5,1)}
+  .sucesso .selo svg{width:38px;height:38px}
+  @keyframes surge{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+  .status-pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:6px 12px;border-radius:20px;background:#FBF1DC;color:#9A6B12;margin:12px 0 20px}
+  .status-pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+  .status-pill.ok{background:#E6F2EA;color:#2D7A4A}
+  .status-pill.cancel{background:#F5E6E6;color:#A33}
+
+  /* ===== RODAPÉ ===== */
+  .rodape{flex:none;display:flex;align-items:center;gap:14px;padding:14px 20px 20px;background:var(--fundo);border-top:1px solid var(--linha)}
+  .rodape .sel-txt{flex:1;min-width:0}
+  .rodape .sel-txt small{display:block;font-size:11.5px;color:var(--suave)}
+  .rodape .sel-txt b{display:block;font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .btn{border:0;border-radius:16px;padding:15px 22px;font-size:14.5px;font-weight:700;background:var(--tinta);color:#fff;transition:.2s;white-space:nowrap}
+  .btn:disabled{opacity:.25;cursor:default}
+  .btn.acento{background:var(--acento)}
+  .btn.cheio{width:100%}
+  .btn.linha{background:transparent;color:var(--tinta);border:1.5px solid var(--tinta)}
+
+  /* ===== PAINEL (login / conta) ===== */
+  .fundo-escuro{position:absolute;inset:0;background:rgba(29,27,25,.4);opacity:0;pointer-events:none;transition:.3s;z-index:50}
+  .fundo-escuro.on{opacity:1;pointer-events:auto}
+  .painel{position:absolute;left:0;right:0;bottom:0;max-height:88%;background:var(--fundo);border-radius:28px 28px 0 0;z-index:60;transform:translateY(102%);visibility:hidden;
+          transition:transform .38s cubic-bezier(.22,.8,.3,1),visibility 0s .38s;display:flex;flex-direction:column}
+  .painel.on{transform:none;visibility:visible;transition:transform .38s cubic-bezier(.22,.8,.3,1),visibility 0s}
+  .painel .pega{width:42px;height:4px;border-radius:2px;background:var(--linha);margin:10px auto 0}
+  .painel .cab{display:flex;justify-content:space-between;align-items:center;padding:14px 22px 6px}
+  .painel .cab h3{font-family:var(--serif);font-weight:400;font-size:26px}
+  .fechar{width:34px;height:34px;border-radius:50%;border:1px solid var(--linha);background:var(--cartao);display:grid;place-items:center}
+  .fechar svg{width:14px;height:14px}
+  .painel .corpo{overflow-y:auto;padding:6px 22px 28px}
+  .campo{margin-bottom:12px}
+  .campo label{display:block;font-size:12px;font-weight:600;margin-bottom:5px;color:var(--suave)}
+  .troca{text-align:center;font-size:13px;color:var(--suave);margin-top:14px}
+  .troca button{border:0;background:none;font-weight:700;color:var(--tinta);text-decoration:underline;font-size:13px}
+  .ag{background:var(--cartao);border:1px solid var(--linha);border-radius:18px;padding:14px;margin-bottom:10px}
+  .ag header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .ag b{font-size:14.5px;font-weight:700}
+  .ag p{font-size:12.5px;color:var(--suave);margin-top:3px;line-height:1.45}
+  .ag .status-pill{margin:0;flex:none}
+  .ag .acoes{display:flex;gap:8px;margin-top:10px}
+  .ag .acoes button{border:1px solid var(--linha);background:transparent;border-radius:10px;padding:7px 12px;font-size:12px;font-weight:600}
+  .nichos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .nichos button{border:1.5px solid var(--linha);background:var(--cartao);border-radius:14px;padding:12px 10px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .nichos button i{width:12px;height:12px;border-radius:50%;flex:none}
+  .nichos button.ativo{border-color:var(--tinta)}
+
+  .toast{position:absolute;left:50%;top:16px;transform:translate(-50%,-30px);background:var(--tinta);color:#fff;font-size:13px;font-weight:600;padding:11px 18px;border-radius:30px;opacity:0;transition:.3s;z-index:90;max-width:90%;width:max-content;text-align:center;pointer-events:none}
+  .campo{margin-bottom:12px}
+  .campo label{display:block;font-size:12px;font-weight:600;margin-bottom:5px;color:var(--suave)}
+  .erro-tela{text-align:center;padding:80px 30px;color:var(--suave);font-size:14.5px;line-height:1.6}
+  .erro-tela b{display:block;font-family:var(--serif);font-weight:400;font-size:26px;color:var(--tinta);margin-bottom:8px}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- TOPO -->
+  <header class="topo">
+    <div class="marca"><small id="nichoRotulo"></small><h1 id="nomeNegocio"></h1></div>
+    <button class="avatar" id="btnConta" aria-label="Minha conta">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+    </button>
+  </header>
+
+  <!-- PROGRESSO -->
+  <div class="etapas" id="etapas">
+    <button class="voltar oculto" id="btnVoltar" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="progresso"><div class="barras" id="barras"></div><p id="etapaTxt"></p></div>
+  </div>
+
+  <main class="palco" id="palco">
+
+    <!-- 1. PROFISSIONAL -->
+    <section class="passo" data-passo="0">
+      <h2 class="titulo">Com quem você<br>quer agendar?</h2>
+      <p class="sub">Arraste para o lado para ver todos</p>
+      <div class="carrossel" id="carrossel"></div>
+      <div class="pontos" id="pontos"></div>
+      <p class="bio" id="bio"></p>
+    </section>
+
+    <!-- 2. SERVIÇO -->
+    <section class="passo depois" data-passo="1">
+      <div class="mini-pro" data-mini></div>
+      <h2 class="titulo">Escolha o serviço</h2>
+      <p class="sub">Você pode escolher mais de um</p>
+      <div class="chips" id="catServicos"></div>
+      <div id="listaServicos"></div>
+    </section>
+
+    <!-- 3. DATA E HORÁRIO -->
+    <section class="passo depois" data-passo="2">
+      <div class="mini-pro" data-mini></div>
+      <h2 class="titulo">Dia e horário</h2>
+      <p class="sub" id="duracaoTxt"></p>
+      <div class="segmento" id="visoes">
+        <button data-visao="dia" class="ativo">Dia</button>
+        <button data-visao="semana">Semana</button>
+        <button data-visao="mes">Mês</button>
+      </div>
+      <div id="areaHorarios"></div>
+    </section>
+
+    <!-- 4. PAGAMENTO -->
+    <section class="passo depois" data-passo="3">
+      <div class="mini-pro" data-mini></div>
+      <h2 class="titulo">Como prefere pagar?</h2>
+      <p class="sub">O pagamento é feito no dia do atendimento</p>
+      <div id="listaPagamentos"></div>
+      <div class="rot">Observação (opcional)</div>
+      <textarea id="obs" rows="3" placeholder="Ex.: tenho alergia a acetona, prefiro cor nude..."></textarea>
+    </section>
+
+    <!-- 5. RESUMO -->
+    <section class="passo depois" data-passo="4">
+      <h2 class="titulo">Confira seu<br>agendamento</h2>
+      <p class="sub">Está tudo certo?</p>
+      <div class="resumo" id="resumo"></div>
+      <div class="rot">Seus dados</div>
+      <div class="campo"><label>Nome</label><input id="cNome" placeholder="Como podemos te chamar?" autocomplete="name" maxlength="80"></div>
+      <div class="campo"><label>WhatsApp</label><input id="cZap" type="tel" inputmode="tel" placeholder="(00) 00000-0000" autocomplete="tel"></div>
+      <p class="nota" id="notaConfirma"></p>
+    </section>
+
+    <!-- 6. SUCESSO -->
+    <section class="passo depois" data-passo="5">
+      <div class="sucesso" id="sucesso"></div>
+    </section>
+  </main>
+
+  <!-- RODAPÉ -->
+  <footer class="rodape" id="rodape">
+    <div class="sel-txt"><small id="rodapeRot"></small><b id="rodapeVal"></b></div>
+    <button class="btn" id="btnAvancar">Continuar</button>
+  </footer>
+
+  <div class="fundo-escuro" id="fundo"></div>
+
+  <!-- PAINEL CONTA / LOGIN -->
+  <section class="painel" id="painelConta">
+    <div class="pega"></div>
+    <div class="cab"><h3 id="contaTitulo">Meus agendamentos</h3><button class="fechar" data-fechar><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="corpo" id="contaCorpo"></div>
+  </section>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* =========================================================
+   0) CONEXÃO COM O SUPABASE
+   A chave "publishable" pode ficar no site: a segurança fica
+   nas regras do banco (RLS) e nas funções do servidor.
+   ========================================================= */
+const SUPA_URL = "https://snmuebtfqdschtezlaqd.supabase.co";
+const SUPA_KEY = "sb_publishable_20mvejAtCms8qApGF_hPNg_fwF0JSZf";
+const sb = window.supabase ? window.supabase.createClient(SUPA_URL, SUPA_KEY) : null;
+/* link de cada estabelecimento: ...index.html?loja=nome-do-salao
+   Sem "?loja=" a página abre em modo demonstração. */
+const SLUG = (new URLSearchParams(location.search).get("loja") || "").trim().toLowerCase();
+
+/* =========================================================
+   1) TIPOS DE NEGÓCIO (usados só na demonstração)
+   ========================================================= */
+const NICHOS = {
+  manicure:{
+    rotulo:"Manicure e pedicure", nome:"Studio Lis", acento:"#B9787A", claro:"#F6EBEA",
+    abre:"09:00", fecha:"19:00", intervalo:["12:00","13:00"], diasFechado:[0],
+    categorias:["Mãos","Pés","Alongamento"],
+    servicos:[
+      {id:"m1",cat:"Mãos",nome:"Manicure tradicional",min:40,preco:35},
+      {id:"m2",cat:"Mãos",nome:"Esmaltação em gel",min:60,preco:70},
+      {id:"m3",cat:"Mãos",nome:"Spa das mãos",min:30,preco:40},
+      {id:"m4",cat:"Pés",nome:"Pedicure tradicional",min:50,preco:40},
+      {id:"m5",cat:"Pés",nome:"Plástica dos pés",min:60,preco:75},
+      {id:"m6",cat:"Alongamento",nome:"Alongamento em fibra",min:120,preco:180},
+      {id:"m7",cat:"Alongamento",nome:"Manutenção do alongamento",min:90,preco:110}
+    ],
+    profissionais:[
+      {id:"p1",nome:"Juliana",esp:"Nail designer",nota:"4,9",aval:212,foto:"",cor:["#C9898B","#8E5A5E"],folga:[1],servicos:["m1","m2","m3","m4","m5","m6","m7"],bio:"Especialista em alongamento e unhas decoradas há 8 anos."},
+      {id:"p2",nome:"Camila",esp:"Manicure e pedicure",nota:"4,8",aval:164,foto:"",cor:["#D4A59A","#A0675C"],folga:[3],servicos:["m1","m2","m3","m4","m5"],bio:"Atendimento caprichado, foco em cutilagem perfeita e esmaltação."},
+      {id:"p3",nome:"Renata",esp:"Podóloga",nota:"5,0",aval:98,foto:"",cor:["#B59AA8","#6F5466"],folga:[6],servicos:["m4","m5","m3"],bio:"Cuidados com os pés, plástica e tratamentos."}
+    ]
+  },
+  cabelo:{
+    rotulo:"Salão de beleza", nome:"Bella Hair", acento:"#9C7656", claro:"#F3ECE5",
+    abre:"09:00", fecha:"19:00", intervalo:["12:00","13:00"], diasFechado:[0,1],
+    categorias:["Corte","Cor","Tratamento","Penteado"],
+    servicos:[
+      {id:"c1",cat:"Corte",nome:"Corte feminino",min:60,preco:90},
+      {id:"c2",cat:"Corte",nome:"Corte + escova",min:90,preco:130},
+      {id:"c3",cat:"Cor",nome:"Coloração raiz",min:90,preco:150},
+      {id:"c4",cat:"Cor",nome:"Mechas / luzes",min:180,preco:380},
+      {id:"c5",cat:"Tratamento",nome:"Hidratação profunda",min:60,preco:90},
+      {id:"c6",cat:"Tratamento",nome:"Progressiva",min:180,preco:280},
+      {id:"c7",cat:"Penteado",nome:"Escova modelada",min:45,preco:60},
+      {id:"c8",cat:"Penteado",nome:"Penteado para festa",min:90,preco:180}
+    ],
+    profissionais:[
+      {id:"p1",nome:"Fernanda",esp:"Hair stylist e colorista",nota:"4,9",aval:301,foto:"",cor:["#B08A6C","#6E4F38"],folga:[2],servicos:["c1","c2","c3","c4","c5","c7"],bio:"Colorista especializada em loiros e mechas naturais."},
+      {id:"p2",nome:"Patrícia",esp:"Cabeleireira",nota:"4,8",aval:187,foto:"",cor:["#C2A58C","#86664D"],folga:[4],servicos:["c1","c2","c5","c6","c7","c8"],bio:"Cortes, progressiva e penteados para noivas e festas."},
+      {id:"p3",nome:"Bruna",esp:"Terapeuta capilar",nota:"5,0",aval:76,foto:"",cor:["#9F8F7E","#5E5145"],folga:[6],servicos:["c5","c6","c7"],bio:"Tratamentos para recuperar fios danificados."}
+    ]
+  },
+  estetica:{
+    rotulo:"Estética", nome:"Espaço Essência", acento:"#6F8F7E", claro:"#E9F0EC",
+    abre:"08:00", fecha:"20:00", intervalo:["12:00","13:00"], diasFechado:[0],
+    categorias:["Facial","Corporal","Sobrancelha","Depilação"],
+    servicos:[
+      {id:"e1",cat:"Facial",nome:"Limpeza de pele",min:60,preco:150},
+      {id:"e2",cat:"Facial",nome:"Peeling de diamante",min:45,preco:130},
+      {id:"e3",cat:"Corporal",nome:"Drenagem linfática",min:60,preco:120},
+      {id:"e4",cat:"Corporal",nome:"Massagem relaxante",min:60,preco:140},
+      {id:"e5",cat:"Sobrancelha",nome:"Design de sobrancelha",min:30,preco:45},
+      {id:"e6",cat:"Sobrancelha",nome:"Design com henna",min:45,preco:60},
+      {id:"e7",cat:"Depilação",nome:"Depilação pernas",min:40,preco:70},
+      {id:"e8",cat:"Depilação",nome:"Depilação axilas",min:15,preco:25}
+    ],
+    profissionais:[
+      {id:"p1",nome:"Mariana",esp:"Esteticista facial",nota:"4,9",aval:143,foto:"",cor:["#8FAA9B","#4E6B5C"],folga:[1],servicos:["e1","e2","e5","e6"],bio:"Pele, sobrancelha e protocolos faciais personalizados."},
+      {id:"p2",nome:"Larissa",esp:"Massoterapeuta",nota:"5,0",aval:122,foto:"",cor:["#A7B39A","#636F57"],folga:[3],servicos:["e3","e4"],bio:"Drenagem e massagens para corpo e mente leves."},
+      {id:"p3",nome:"Tatiane",esp:"Depiladora",nota:"4,8",aval:89,foto:"",cor:["#9DB0AE","#5B6E6C"],folga:[5],servicos:["e5","e7","e8"],bio:"Depilação rápida, com cera de qualidade e cuidado."}
+    ]
+  },
+  barbearia:{
+    rotulo:"Barbearia", nome:"Navalha & Co.", acento:"#3A3532", claro:"#ECEAE7",
+    abre:"09:00", fecha:"20:00", intervalo:["13:00","14:00"], diasFechado:[0],
+    categorias:["Cabelo","Barba","Combos"],
+    servicos:[
+      {id:"b1",cat:"Cabelo",nome:"Corte masculino",min:40,preco:50},
+      {id:"b2",cat:"Cabelo",nome:"Corte na máquina",min:20,preco:30},
+      {id:"b3",cat:"Cabelo",nome:"Pigmentação",min:30,preco:40},
+      {id:"b4",cat:"Barba",nome:"Barba com toalha quente",min:30,preco:40},
+      {id:"b5",cat:"Barba",nome:"Acabamento / pezinho",min:15,preco:15},
+      {id:"b6",cat:"Combos",nome:"Corte + barba",min:60,preco:80},
+      {id:"b7",cat:"Combos",nome:"Corte + barba + sobrancelha",min:75,preco:95}
+    ],
+    profissionais:[
+      {id:"p1",nome:"Diego",esp:"Barbeiro",nota:"4,9",aval:356,foto:"",cor:["#6B625C","#2E2A27"],folga:[1],servicos:["b1","b2","b3","b4","b5","b6","b7"],bio:"Degradê, navalhado e barba desenhada."},
+      {id:"p2",nome:"Rafa",esp:"Barbeiro",nota:"4,8",aval:241,foto:"",cor:["#7D746A","#3E3832"],folga:[2],servicos:["b1","b2","b4","b5","b6"],bio:"Cortes clássicos e modernos, atendimento sem pressa."},
+      {id:"p3",nome:"Lucas",esp:"Barbeiro e visagista",nota:"5,0",aval:118,foto:"",cor:["#8A8178","#4A433D"],folga:[3],servicos:["b1","b3","b6","b7"],bio:"Visagismo: o corte certo para o formato do seu rosto."}
+    ]
+  }
+};
+
+const PAGAMENTOS = [
+  {id:"pix",nome:"Pix",desc:"Na hora do atendimento",ic:'<path d="M7 7l5 5 5-5M7 17l5-5 5 5" stroke-width="2"/><rect x="3" y="3" width="18" height="18" rx="5" stroke-width="1.6"/>'},
+  {id:"credito",nome:"Cartão de crédito",desc:"Na maquininha",ic:'<rect x="2.5" y="5" width="19" height="14" rx="3" stroke-width="1.8"/><path d="M2.5 10h19M6 15h4" stroke-width="1.8"/>'},
+  {id:"debito",nome:"Cartão de débito",desc:"Na maquininha",ic:'<rect x="2.5" y="5" width="19" height="14" rx="3" stroke-width="1.8"/><path d="M6 15h2M10 15h2" stroke-width="1.8"/>'},
+  {id:"dinheiro",nome:"Dinheiro",desc:"Leve trocado, se possível",ic:'<rect x="2.5" y="6" width="19" height="12" rx="2.5" stroke-width="1.8"/><circle cx="12" cy="12" r="2.6" stroke-width="1.8"/>'}
+];
+
+const PASSO_MIN = 30;   // os horários aparecem de 30 em 30 minutos
+const DIAS_A_FRENTE = 60;
+
+/* =========================================================
+   2) ESTADO E UTILITÁRIOS
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const guardar = (k,v)=>{ try{ localStorage.setItem("agenda_"+k, JSON.stringify(v)); }catch(e){} };
+const ler = (k,pad)=>{ try{ const v = localStorage.getItem("agenda_"+k); return v ? JSON.parse(v) : pad; }catch(e){ return pad; } };
+
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* CFG vem do Supabase (configuração feita no painel do profissional).
+   Sem link de loja, mostra a demonstração com os 4 tipos de negócio. */
+let CFG = null;
+let nichoId = ler("nicho","manicure");
+if (!NICHOS[nichoId]) nichoId = "manicure";
+let N = NICHOS[nichoId];
+const DEMO = ()=> !CFG;
+let ocupacoes = [];          // horários já ocupados, vindos do servidor
+let eu = ler("eu", null);    // nome e WhatsApp do cliente, guardados neste aparelho
+let enviando = false;
+let passo = 0;
+let proIdx = 0;
+let servSel = [];
+let catAtiva = null;
+let visao = "dia";
+let dataSel = null;          // "AAAA-MM-DD"
+let horaSel = null;          // "HH:MM"
+let semanaBase = null;       // Date do domingo da semana mostrada
+let mesBase = null;          // Date do dia 1 do mês mostrado
+let pagSel = null;
+
+const dinheiro = v => "R$ " + v.toFixed(2).replace(".", ",");
+const DIAS = ["dom","seg","ter","qua","qui","sex","sáb"];
+const DIAS_LONGO = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+const emMin = h => { const [a,b] = h.split(":").map(Number); return a*60+b; };
+const paraHora = m => String(Math.floor(m/60)).padStart(2,"0") + ":" + String(m%60).padStart(2,"0");
+const chaveData = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+const deChave = k => { const [a,m,d] = k.split("-").map(Number); return new Date(a, m-1, d); };
+const hoje0 = ()=>{ const d = new Date(); d.setHours(0,0,0,0); return d; };
+const somaDias = (d,n)=>{ const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const dataLonga = k => { const d = deChave(k), s = `${DIAS_LONGO[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}`; return s[0].toUpperCase() + s.slice(1); };
+const profs = ()=> N.profissionais.filter(p=>p.ativo !== false);
+const pro = ()=> profs()[proIdx] || profs()[0];
+const aceite = ()=> N.precisaAceite !== false;
+const pagsAtivos = ()=> PAGAMENTOS.filter(p=>!N.pagamentos || N.pagamentos.includes(p.id));
+function item(id){
+  const s = N.servicos.find(x=>x.id===id); if (s) return s;
+  const pk = (N.pacotes||[]).find(x=>x.id===id); if (!pk) return {nome:"?",min:0,preco:0};
+  return {id:pk.id, nome:pk.nome, preco:pk.preco, pacote:true, inclui:pk.servicos,
+          min: pk.servicos.reduce((s,i)=>s + (N.servicos.find(x=>x.id===i)||{min:0}).min, 0),
+          normal: pk.servicos.reduce((s,i)=>s + (N.servicos.find(x=>x.id===i)||{preco:0}).preco, 0)};
+}
+const duracao = ()=> servSel.reduce((s,id)=>s + item(id).min, 0);
+const total = ()=> servSel.reduce((s,id)=>s + item(id).preco, 0);
+const fmtDur = m => m >= 60 ? `${Math.floor(m/60)}h${m%60 ? String(m%60).padStart(2,"0") : ""}` : `${m} min`;
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const SETA_E = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+const SETA_D = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+
+function capa(p){
+  return `<div class="capa" style="background:linear-gradient(150deg,${p.cor[0]},${p.cor[1]})">` +
+    (p.foto ? `<img src="${p.foto}" alt="${p.nome}" onerror="this.remove()">` : `<span class="monograma">${p.nome[0]}</span>`) + `</div>`;
+}
+
+/* número "aleatório" fixo, para simular horários já ocupados */
+function sorteio(txt){ let h = 0; for (const c of txt) h = (h*31 + c.charCodeAt(0)) >>> 0; return (h % 1000) / 1000; }
+
+/* =========================================================
+   3) DISPONIBILIDADE
+   ========================================================= */
+function diaFechado(d){
+  return N.diasFechado.includes(d.getDay()) || pro().folga.includes(d.getDay()) || d < hoje0() || d > somaDias(hoje0(), DIAS_A_FRENTE);
+}
+function ocupado(k, min){
+  const p = pro();
+  if (ocupacoes.some(o => o.data===k && (o.pro==="todos" || o.pro===p.id) && min < o.fim && min+PASSO_MIN > o.ini)) return true;
+  return DEMO() ? sorteio(nichoId + p.id + k + min) < 0.38 : false;
+}
+/* busca no servidor os horários já ocupados (agendamentos e bloqueios), sem dados dos clientes */
+async function carregarOcupados(){
+  if (DEMO()) return;
+  const {data, error} = await sb.rpc("horarios_ocupados", {p_slug:SLUG, p_de:chaveData(hoje0()), p_ate:chaveData(somaDias(hoje0(), DIAS_A_FRENTE))});
+  if (!error) ocupacoes = data || [];
+}
+function horariosLivres(k){
+  const d = deChave(k);
+  if (diaFechado(d)) return [];
+  const dur = Math.max(duracao(), PASSO_MIN);
+  const ini = emMin(N.abre), fim = emMin(N.fecha);
+  const [ia, ib] = N.intervalo.map(emMin);
+  const agora = new Date(), ehHoje = k === chaveData(agora), minAgora = agora.getHours()*60 + agora.getMinutes() + 30;
+  const livres = [];
+  for (let m = ini; m + dur <= fim; m += PASSO_MIN){
+    if (ehHoje && m < minAgora) continue;
+    if (m < ib && m + dur > ia) continue;            // não invade o intervalo de almoço
+    let ok = true;
+    for (let x = m; x < m + dur; x += PASSO_MIN) if (ocupado(k, x)) { ok = false; break; }
+    if (ok) livres.push(paraHora(m));
+  }
+  return livres;
+}
+
+/* =========================================================
+   4) NAVEGAÇÃO ENTRE ETAPAS
+   ========================================================= */
+const NOMES_ETAPA = ["Profissional","Serviço","Dia e horário","Pagamento","Confirmação"];
+function irPasso(n){
+  passo = n;
+  document.querySelectorAll(".passo").forEach(s=>{
+    const i = +s.dataset.passo;
+    s.classList.toggle("antes", i < n); s.classList.toggle("depois", i > n);
+    if (i === n) s.scrollTop = 0;
+  });
+  $("barras").innerHTML = NOMES_ETAPA.map((_,i)=>`<span class="${i<=Math.min(n,4)?'feito':''}"></span>`).join("");
+  $("etapaTxt").textContent = n < 5 ? `Etapa ${n+1} de 5 · ${NOMES_ETAPA[n]}` : "Agendamento enviado";
+  $("btnVoltar").classList.toggle("oculto", n === 0 || n === 5);
+  $("etapas").style.display = n === 5 ? "none" : "flex";
+  $("rodape").style.display = n === 5 ? "none" : "flex";
+  document.querySelectorAll("[data-mini]").forEach(el=>{
+    el.innerHTML = `${capa(pro())}<div><b>${pro().nome}</b><small>${pro().esp}</small></div><button data-trocar>Trocar</button>`;
+  });
+  if (n === 1) desenharServicos();
+  if (n === 2){ desenharHorarios(); carregarOcupados().then(()=>{ if (passo === 2){ desenharHorarios(); atualizarRodape(); } }); }
+  if (n === 3) desenharPagamentos();
+  if (n === 4) desenharResumo();
+  atualizarRodape();
+}
+document.addEventListener("click", e=>{ if (e.target.closest("[data-trocar]")) irPasso(0); });
+$("btnVoltar").onclick = ()=> irPasso(Math.max(0, passo-1));
+
+function atualizarRodape(){
+  const b = $("btnAvancar"); let rot = "", val = "", ok = true, txt = "Continuar";
+  b.classList.remove("acento");
+  if (passo === 0){ rot = "Profissional"; val = pro().nome; }
+  if (passo === 1){ rot = servSel.length ? `${servSel.length} serviço(s) · ${fmtDur(duracao())}` : "Nenhum serviço"; val = servSel.length ? dinheiro(total()) : "Escolha ao menos um"; ok = servSel.length > 0; }
+  if (passo === 2){ rot = "Horário"; val = horaSel ? `${deChave(dataSel).getDate()} de ${MESES[deChave(dataSel).getMonth()]} · ${horaSel}` : "Escolha um horário"; ok = !!horaSel; }
+  if (passo === 3){ rot = "Pagamento"; val = pagSel ? PAGAMENTOS.find(p=>p.id===pagSel).nome : "Escolha uma forma"; ok = !!pagSel; }
+  if (passo === 4){ rot = "Total"; val = dinheiro(total()); txt = enviando ? "Enviando..." : "Confirmar"; b.classList.add("acento"); ok = dadosOk() && !enviando; }
+  $("rodapeRot").textContent = rot; $("rodapeVal").textContent = val;
+  b.textContent = txt; b.disabled = !ok;
+}
+const dadosOk = ()=> !!$("cNome").value.trim() && $("cZap").value.replace(/\D/g,"").length >= 10;
+$("btnAvancar").onclick = ()=>{
+  if (passo < 4) return irPasso(passo+1);
+  confirmar();
+};
+$("cNome").addEventListener("input", atualizarRodape);
+$("cZap").addEventListener("input", e=>{ mascaraZap(e); atualizarRodape(); });
+
+/* =========================================================
+   5) ETAPA 1 — CARROSSEL DE PROFISSIONAIS
+   ========================================================= */
+let cartoes = [];
+function montarCarrossel(){
+  const c = $("carrossel"); c.innerHTML = "";
+  cartoes = profs().map((p,i)=>{
+    const el = document.createElement("article");
+    el.className = "pro";
+    el.innerHTML = `${capa(p)}<div class="info"><h3>${p.nome}</h3><div class="esp">${p.esp}</div>
+      <div class="meta">${p.aval ? `<span>★ ${p.nota}</span><span>${p.aval} avaliações</span>` : `<span>Novo por aqui</span>`}</div></div>`;
+    el.addEventListener("click", ()=>{ if (movido) return; if (i !== proIdx) irPro(i); else irPasso(1); });
+    c.appendChild(el); return el;
+  });
+  posicionar(0);
+}
+function desloc(i){
+  const n = cartoes.length; let d = i - proIdx;
+  if (n > 2){ if (d > n/2) d -= n; if (d < -n/2) d += n; }
+  return d;
+}
+function posicionar(arrasto){
+  const larg = Math.min(window.innerWidth, 480), passoPx = larg * 0.58;
+  cartoes.forEach((el,i)=>{
+    const d = desloc(i) + arrasto/passoPx;
+    const esc = 1 - Math.min(Math.abs(d),1) * 0.16;
+    el.style.transform = `translate(calc(-50% + ${d*passoPx}px), -50%) scale(${esc})`;
+    el.style.opacity = Math.abs(d) > 1.4 ? 0 : 1;
+    el.style.zIndex = 10 - Math.round(Math.abs(d)*3);
+    el.classList.toggle("lado", desloc(i) !== 0);
+  });
+  $("pontos").innerHTML = cartoes.map((_,i)=>`<span class="${i===proIdx?'ativo':''}"></span>`).join("");
+  $("bio").textContent = pro().bio;
+}
+function irPro(i){
+  const n = cartoes.length; const novo = (i + n) % n;
+  if (novo !== proIdx){ servSel = []; horaSel = null; }
+  proIdx = novo; posicionar(0); atualizarRodape();
+}
+let iniX = null, dx = 0, movido = false;
+$("carrossel").addEventListener("pointerdown", e=>{ iniX = e.clientX; dx = 0; movido = false; cartoes.forEach(c=>c.classList.add("arrastando")); });
+window.addEventListener("pointermove", e=>{ if (iniX === null) return; dx = e.clientX - iniX; if (Math.abs(dx) > 6) movido = true; posicionar(dx); });
+window.addEventListener("pointerup", ()=>{
+  if (iniX === null) return;
+  cartoes.forEach(c=>c.classList.remove("arrastando"));
+  if (dx < -50) irPro(proIdx+1); else if (dx > 50) irPro(proIdx-1); else posicionar(0);
+  iniX = null; setTimeout(()=>movido = false, 50);
+});
+window.addEventListener("resize", ()=>posicionar(0));
+
+/* =========================================================
+   6) ETAPA 2 — SERVIÇOS
+   ========================================================= */
+function desenharServicos(){
+  const meus = N.servicos.filter(s=>s.ativo !== false && pro().servicos.includes(s.id));
+  const pacs = (N.pacotes||[]).filter(pk=>pk.ativo !== false && pk.servicos.length && pk.servicos.every(i=>pro().servicos.includes(i))).map(pk=>item(pk.id));
+  const cats = [...new Set(meus.map(s=>s.cat))];
+  if (pacs.length) cats.unshift("Pacotes");
+  if (!cats.includes(catAtiva)) catAtiva = "Todos";
+  $("catServicos").innerHTML = ["Todos", ...cats].map(c=>`<button class="chip ${c===catAtiva?'ativo':''}" data-cat="${c}">${c}</button>`).join("");
+  const linhaPac = p => `
+    <button class="servico ${servSel.includes(p.id)?'sel':''}" data-serv="${p.id}">
+      <span class="marca-check">${CHECK}</span>
+      <span class="txt"><b>${p.nome} <em class="tag-pac">Pacote</em></b><small>${p.inclui.map(i=>item(i).nome).join(" + ")} · ${fmtDur(p.min)}</small>
+        ${p.normal > p.preco ? `<small class="economia">Economize ${dinheiro(p.normal - p.preco)}</small>` : ""}</span>
+      <span class="valor">${p.normal > p.preco ? `<s>${dinheiro(p.normal)}</s>` : ""}${dinheiro(p.preco)}</span>
+    </button>`;
+  const linhaServ = s => `
+    <button class="servico ${servSel.includes(s.id)?'sel':''}" data-serv="${s.id}">
+      <span class="marca-check">${CHECK}</span>
+      <span class="txt"><b>${s.nome}</b><small>${fmtDur(s.min)}</small></span>
+      <span class="valor">${dinheiro(s.preco)}</span>
+    </button>`;
+  $("listaServicos").innerHTML =
+    ((catAtiva==="Todos" || catAtiva==="Pacotes") ? pacs.map(linhaPac).join("") : "") +
+    (catAtiva==="Pacotes" ? "" : meus.filter(s=>catAtiva==="Todos" || s.cat===catAtiva).map(linhaServ).join(""));
+}
+$("catServicos").addEventListener("click", e=>{ const b = e.target.closest("[data-cat]"); if(!b) return; catAtiva = b.dataset.cat; desenharServicos(); });
+$("listaServicos").addEventListener("click", e=>{
+  const b = e.target.closest("[data-serv]"); if(!b) return;
+  const id = b.dataset.serv;
+  servSel = servSel.includes(id) ? servSel.filter(x=>x!==id) : [...servSel, id];
+  horaSel = null;
+  desenharServicos(); atualizarRodape();
+});
+
+/* =========================================================
+   7) ETAPA 3 — DIA / SEMANA / MÊS
+   ========================================================= */
+function primeiroDiaLivre(apartir){
+  for (let i = 0; i <= DIAS_A_FRENTE; i++){
+    const k = chaveData(somaDias(apartir || hoje0(), i));
+    if (horariosLivres(k).length) return k;
+  }
+  return chaveData(hoje0());
+}
+$("visoes").addEventListener("click", e=>{
+  const b = e.target.closest("[data-visao]"); if(!b) return;
+  visao = b.dataset.visao; desenharHorarios();
+});
+function desenharHorarios(){
+  $("duracaoTxt").textContent = `Duração total: ${fmtDur(duracao())}`;
+  if (!dataSel || diaFechado(deChave(dataSel))) dataSel = primeiroDiaLivre();
+  if (horaSel && !horariosLivres(dataSel).includes(horaSel)) horaSel = null;   // alguém pegou esse horário
+  document.querySelectorAll("#visoes button").forEach(b=>b.classList.toggle("ativo", b.dataset.visao===visao));
+  if (visao === "dia") desenharDia();
+  if (visao === "semana") desenharSemana();
+  if (visao === "mes") desenharMes();
+}
+function botaoHora(k,h){ return `<button class="hora ${k===dataSel && h===horaSel?'ativo':''}" data-k="${k}" data-h="${h}">${h}</button>`; }
+
+function desenharDia(){
+  let tira = "";
+  for (let i = 0; i < 30; i++){
+    const d = somaDias(hoje0(), i), k = chaveData(d), tem = horariosLivres(k).length > 0;
+    tira += `<button class="dia ${k===dataSel?'ativo':''} ${tem?'':'sem'}" data-dia="${k}"><small>${i===0?'hoje':DIAS[d.getDay()]}</small><b>${d.getDate()}</b><i></i></button>`;
+  }
+  const livres = horariosLivres(dataSel);
+  let html = `<div class="dias" id="tiraDias">${tira}</div>`;
+  if (!livres.length){
+    html += `<div class="nada">Sem horários livres em ${dataLonga(dataSel)}.<br><button data-proximo>Ver próximo dia disponível</button></div>`;
+  } else {
+    const grupos = [["Manhã",0,720],["Tarde",720,1080],["Noite",1080,1440]];
+    grupos.forEach(([nome,a,b])=>{
+      const hs = livres.filter(h=>emMin(h)>=a && emMin(h)<b);
+      if (hs.length) html += `<div class="periodo">${nome}</div><div class="grade">${hs.map(h=>botaoHora(dataSel,h)).join("")}</div>`;
+    });
+  }
+  $("areaHorarios").innerHTML = html;
+  const at = document.querySelector("#tiraDias .ativo");
+  if (at) $("tiraDias").scrollLeft = at.offsetLeft - 20;
+}
+function desenharSemana(){
+  if (!semanaBase){ const d = deChave(dataSel); semanaBase = somaDias(d, -d.getDay()); }
+  const fimSem = somaDias(semanaBase, 6);
+  const podeVoltar = semanaBase > hoje0();
+  let html = `<div class="nav-periodo"><button data-sem="-1" ${podeVoltar?'':'disabled'}>${SETA_E}</button>
+    <b>${semanaBase.getDate()} ${MESES[semanaBase.getMonth()].slice(0,3)} – ${fimSem.getDate()} ${MESES[fimSem.getMonth()].slice(0,3)}</b>
+    <button data-sem="1">${SETA_D}</button></div>`;
+  for (let i = 0; i < 7; i++){
+    const d = somaDias(semanaBase, i), k = chaveData(d), livres = horariosLivres(k);
+    if (d < hoje0()) continue;
+    html += `<div class="semana-dia ${livres.length?'':'fechado'}"><header><b>${DIAS_LONGO[d.getDay()]}, ${d.getDate()}</b>
+      <small>${livres.length ? livres.length + " horários" : "sem horários"}</small></header>
+      ${livres.length ? `<div class="linha-horas">${livres.map(h=>botaoHora(k,h)).join("")}</div>` : ""}</div>`;
+  }
+  $("areaHorarios").innerHTML = html;
+}
+function desenharMes(){
+  if (!mesBase){ const d = deChave(dataSel); mesBase = new Date(d.getFullYear(), d.getMonth(), 1); }
+  const h0 = hoje0(), podeVoltar = mesBase > new Date(h0.getFullYear(), h0.getMonth(), 1);
+  const limite = somaDias(h0, DIAS_A_FRENTE), podeIr = new Date(mesBase.getFullYear(), mesBase.getMonth()+1, 1) <= limite;
+  let html = `<div class="nav-periodo"><button data-mes="-1" ${podeVoltar?'':'disabled'}>${SETA_E}</button>
+    <b>${MESES[mesBase.getMonth()]} ${mesBase.getFullYear()}</b><button data-mes="1" ${podeIr?'':'disabled'}>${SETA_D}</button></div>
+    <div class="cal-cab">${["D","S","T","Q","Q","S","S"].map(x=>`<span>${x}</span>`).join("")}</div><div class="cal">`;
+  for (let i = 0; i < mesBase.getDay(); i++) html += "<span></span>";
+  const nDias = new Date(mesBase.getFullYear(), mesBase.getMonth()+1, 0).getDate();
+  for (let dia = 1; dia <= nDias; dia++){
+    const d = new Date(mesBase.getFullYear(), mesBase.getMonth(), dia), k = chaveData(d);
+    const qtd = diaFechado(d) ? 0 : horariosLivres(k).length;
+    const cls = [qtd > 5 ? "livre" : qtd > 0 ? "poucos" : "", k===dataSel ? "ativo" : "", k===chaveData(h0) ? "hoje" : ""].join(" ");
+    html += `<button class="${cls}" data-cal="${k}" ${qtd?'':'disabled'}>${dia}<i></i></button>`;
+  }
+  html += `</div><div class="legenda"><span><i style="background:var(--acento)"></i>Vários horários</span><span><i style="background:#D9A441"></i>Poucos horários</span></div>`;
+  $("areaHorarios").innerHTML = html;
+}
+$("areaHorarios").addEventListener("click", e=>{
+  const t = e.target.closest("button"); if (!t || t.disabled) return;
+  if (t.dataset.dia){ if (dataSel !== t.dataset.dia) horaSel = null; dataSel = t.dataset.dia; desenharDia(); atualizarRodape(); return; }
+  if (t.dataset.h){ dataSel = t.dataset.k; horaSel = t.dataset.h; desenharHorarios(); atualizarRodape(); return; }
+  if (t.hasAttribute("data-proximo")){ horaSel = null; dataSel = primeiroDiaLivre(somaDias(deChave(dataSel),1)); desenharDia(); atualizarRodape(); return; }
+  if (t.dataset.sem){ semanaBase = somaDias(semanaBase, 7 * +t.dataset.sem); desenharSemana(); return; }
+  if (t.dataset.mes){ mesBase = new Date(mesBase.getFullYear(), mesBase.getMonth() + +t.dataset.mes, 1); desenharMes(); return; }
+  if (t.dataset.cal){ if (dataSel !== t.dataset.cal) horaSel = null; dataSel = t.dataset.cal; visao = "dia"; desenharHorarios(); atualizarRodape(); }
+});
+
+/* =========================================================
+   8) ETAPA 4 — PAGAMENTO
+   ========================================================= */
+function desenharPagamentos(){
+  $("listaPagamentos").innerHTML = pagsAtivos().map(p=>`
+    <button class="opcao ${p.id===pagSel?'sel':''}" data-pag="${p.id}">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${p.ic}</svg></span>
+      <span class="txt"><b>${p.nome}</b><small>${p.desc}</small></span>
+      <span class="marca-check">${CHECK}</span>
+    </button>`).join("");
+}
+$("listaPagamentos").addEventListener("click", e=>{ const b = e.target.closest("[data-pag]"); if(!b) return; pagSel = b.dataset.pag; desenharPagamentos(); atualizarRodape(); });
+
+/* =========================================================
+   9) ETAPA 5 — RESUMO E CONFIRMAÇÃO
+   ========================================================= */
+function desenharResumo(){
+  const servs = servSel.map(id=>item(id));
+  const fim = paraHora(emMin(horaSel) + duracao());
+  const obs = $("obs").value.trim();
+  $("resumo").innerHTML = `
+    <div class="topo-res">${capa(pro())}<div class="nome"><b>${esc(pro().nome)}</b><small>${esc(pro().esp)} · ${esc(N.nome)}</small></div></div>
+    <div class="linhas">
+      <div class="lin"><span>Serviço</span><b>${servs.map(s=>esc(s.nome)).join("<br>")}</b></div>
+      <div class="lin"><span>Data</span><b>${dataLonga(dataSel)}</b></div>
+      <div class="lin"><span>Horário</span><b>${horaSel} às ${fim} (${fmtDur(duracao())})</b></div>
+      <div class="lin"><span>Pagamento</span><b>${PAGAMENTOS.find(p=>p.id===pagSel).nome}</b></div>
+      ${obs ? `<div class="lin"><span>Observação</span><b>${esc(obs)}</b></div>` : ""}
+      <div class="lin total"><span>Total</span><b>${dinheiro(total())}</b></div>
+    </div>`;
+  if (eu){
+    if (!$("cNome").value) $("cNome").value = eu.nome || "";
+    if (!$("cZap").value) $("cZap").value = eu.zap || "";
+  }
+  $("notaConfirma").textContent = aceite()
+    ? `Depois de confirmar, ${pro().nome} recebe seu pedido e aceita o horário. Você é avisado pelo WhatsApp.`
+    : "Seu horário fica reservado assim que você confirmar.";
+}
+function traduzErro(error){
+  const m = (error && error.message) || "";
+  if (/fetch|network|Failed/i.test(m)) return "Sem conexão com a internet. Tente de novo.";
+  return m || "Não foi possível agendar. Tente de novo.";
+}
+async function confirmar(){
+  if (enviando) return;
+  const nome = $("cNome").value.trim(), zap = $("cZap").value;
+  if (!nome) return aviso("Digite seu nome");
+  if (zap.replace(/\D/g,"").length < 10) return aviso("Confira o número do WhatsApp");
+  eu = {nome, zap}; guardar("eu", eu); atualizarAvatar();
+  const ag = {servicos: servSel.map(id=>item(id).nome), proNome: pro().nome, data: dataSel, hora: horaSel, status: aceite() ? "aguardando" : "confirmado"};
+
+  if (!DEMO()){
+    enviando = true; atualizarRodape();
+    const {data, error} = await sb.rpc("criar_agendamento", {
+      p_slug: SLUG, p_pro: pro().id, p_itens: servSel, p_data: dataSel, p_hora: horaSel,
+      p_pagamento: PAGAMENTOS.find(p=>p.id===pagSel).nome, p_obs: $("obs").value.trim(), p_nome: nome, p_zap: zap
+    });
+    enviando = false; atualizarRodape();
+    if (error){
+      const msg = traduzErro(error);
+      aviso(msg);
+      if (/ocupado|passou|indispon|intervalo|funcionamento/i.test(msg)){ horaSel = null; irPasso(2); }
+      return;
+    }
+    ag.status = data.status;
+    const tk = ler("tokens", []); tk.push({id: data.id, token: data.token}); guardar("tokens", tk.slice(-100));
+  }
+
+  const aguarda = ag.status === "aguardando";
+  $("sucesso").innerHTML = `
+    <div class="selo"><svg viewBox="0 0 24 24" fill="none" stroke="var(--acento)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h2 class="titulo">${aguarda ? "Pedido enviado!" : "Horário confirmado!"}</h2>
+    <p class="sub" style="margin:0;text-transform:none">${esc(ag.servicos.join(" + "))} com ${esc(ag.proNome)}<br>${dataLonga(ag.data)} às ${ag.hora}</p>
+    ${statusPill(ag.status)}
+    <p class="sub">${aguarda ? `Assim que ${esc(ag.proNome)} aceitar, você recebe a confirmação pelo WhatsApp.` : "Te esperamos no horário marcado!"}</p>
+    ${DEMO() ? `<p class="sub" style="color:var(--acento);font-weight:600">Isto é uma demonstração: nada foi salvo.</p>` : ""}
+    <button class="btn cheio" id="btnNovo" style="margin-top:8px">Fazer outro agendamento</button>
+    <button class="btn cheio linha" id="btnMeus" style="margin-top:10px">Ver meus agendamentos</button>`;
+  $("btnNovo").onclick = ()=>{ servSel = []; horaSel = null; pagSel = null; $("obs").value = ""; irPasso(0); };
+  $("btnMeus").onclick = ()=> abrirConta();
+  irPasso(5);
+}
+function statusPill(s){
+  if (s === "confirmado") return '<span class="status-pill ok">Confirmado</span>';
+  if (s === "concluido") return '<span class="status-pill ok">Concluído</span>';
+  if (s === "cancelado") return '<span class="status-pill cancel">Cancelado</span>';
+  if (s === "recusado") return '<span class="status-pill cancel">Recusado</span>';
+  if (s === "faltou") return '<span class="status-pill cancel">Não compareceu</span>';
+  return '<span class="status-pill">Aguardando confirmação</span>';
+}
+
+/* =========================================================
+   10) MEUS AGENDAMENTOS (sem senha: ficam guardados neste aparelho)
+   ========================================================= */
+function abrirConta(){
+  desenharConta();
+  $("painelConta").classList.add("on"); $("fundo").classList.add("on");
+}
+function fecharConta(){ $("painelConta").classList.remove("on"); $("fundo").classList.remove("on"); if (document.activeElement) document.activeElement.blur(); }
+$("fundo").onclick = fecharConta;
+document.querySelectorAll("[data-fechar]").forEach(b=>b.onclick = fecharConta);
+$("btnConta").onclick = ()=> abrirConta();
+
+async function desenharConta(){
+  const c = $("contaCorpo");
+  const demo = !DEMO() ? "" : `<div class="rot">Tipo de negócio (demonstração)</div><div class="nichos">${Object.entries(NICHOS).map(([id,n])=>
+      `<button class="${id===nichoId?'ativo':''}" data-nicho="${id}"><i style="background:${n.acento}"></i>${n.rotulo}</button>`).join("")}</div>`;
+  c.innerHTML = `
+    <p class="sub">${eu ? `${esc(eu.nome)} · ${esc(eu.zap)}<br>` : ""}Aparecem aqui os agendamentos feitos neste aparelho.</p>
+    <div id="listaMeus"><p class="sub">Carregando...</p></div>
+    ${eu ? `<button class="btn cheio linha" id="btnEsquecer" style="margin-top:8px">Esquecer meus dados neste aparelho</button>` : ""}
+    ${demo}`;
+  if ($("btnEsquecer")) $("btnEsquecer").onclick = ()=>{
+    const b = $("btnEsquecer");
+    if (b.dataset.ok !== "1"){ b.dataset.ok = "1"; b.textContent = "Toque de novo para confirmar"; return; }
+    eu = null; guardar("eu", null); guardar("tokens", []); $("cNome").value = ""; $("cZap").value = ""; atualizarAvatar(); desenharConta();
+  };
+  const tk = ler("tokens", []);
+  if (DEMO() || !tk.length){ $("listaMeus").innerHTML = `<p class="sub">Você ainda não tem agendamentos neste aparelho.</p>`; return; }
+  const {data, error} = await sb.rpc("meus_agendamentos", {p_tokens: tk.map(t=>t.token)});
+  if (!$("listaMeus")) return;
+  if (error){ $("listaMeus").innerHTML = `<p class="sub">Não foi possível carregar agora. Tente de novo.</p>`; return; }
+  const meus = (data || []).sort((a,b)=>(b.data+b.hora).localeCompare(a.data+a.hora));
+  $("listaMeus").innerHTML = meus.length ? meus.map(a=>`
+    <div class="ag"><header><div><b>${esc((a.servicos||[]).join(" + "))}</b>
+      <p>${esc(a.proNome)} · ${esc(a.negocio)}<br>${dataLonga(a.data)} às ${a.hora}<br>${esc(a.pagamento)} · ${dinheiro(Number(a.total))}</p></div>${statusPill(a.status)}</header>
+      ${["aguardando","confirmado"].includes(a.status) ? `<div class="acoes"><button data-cancelar="${a.id}" data-token="${a.token}">Cancelar</button></div>` : ""}
+    </div>`).join("") : `<p class="sub">Você ainda não tem agendamentos neste aparelho.</p>`;
+}
+function mascaraZap(e){
+  let v = e.target.value.replace(/\D/g,"").slice(0,11);
+  if (v.length > 6) v = `(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7)}`; else if (v.length > 2) v = `(${v.slice(0,2)}) ${v.slice(2)}`;
+  e.target.value = v;
+}
+function atualizarAvatar(){
+  const b = $("btnConta");
+  if (eu && eu.nome){ b.classList.add("logado"); b.textContent = eu.nome[0].toUpperCase(); }
+  else { b.classList.remove("logado"); b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'; }
+}
+$("contaCorpo").addEventListener("click", async e=>{
+  const n = e.target.closest("[data-nicho]");
+  if (n){ trocarNicho(n.dataset.nicho); desenharConta(); return; }
+  const c = e.target.closest("[data-cancelar]");
+  if (c){
+    if (c.dataset.ok !== "1"){ c.dataset.ok = "1"; c.textContent = "Toque de novo para cancelar"; return; }
+    c.disabled = true;
+    const {data, error} = await sb.rpc("cancelar_agendamento", {p_id: +c.dataset.cancelar, p_token: c.dataset.token});
+    if (error || !data) aviso("Não foi possível cancelar. Fale com o estabelecimento.");
+    else { aviso("Agendamento cancelado"); carregarOcupados(); }
+    desenharConta();
+  }
+});
+
+function trocarNicho(id){
+  nichoId = id; N = NICHOS[id]; guardar("nicho", id);
+  aplicar();
+}
+function aplicar(){
+  proIdx = 0; servSel = []; horaSel = null; dataSel = null; semanaBase = null; mesBase = null; pagSel = null; catAtiva = null;
+  document.documentElement.style.setProperty("--acento", N.acento);
+  document.documentElement.style.setProperty("--acento-claro", N.claro);
+  $("nomeNegocio").textContent = N.nome; $("nichoRotulo").textContent = N.rotulo;
+  document.title = `${N.nome} · Agenda online`;
+  montarCarrossel(); irPasso(0);
+}
+
+/* ===== AVISO ===== */
+let tAviso;
+function aviso(m){ const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tAviso); tAviso = setTimeout(()=>t.classList.remove("on"), 3000); }
+document.addEventListener("keydown", e=>{ if (e.key==="Escape") fecharConta(); if (passo===0 && e.key==="ArrowRight") irPro(proIdx+1); if (passo===0 && e.key==="ArrowLeft") irPro(proIdx-1); });
+
+/* ===== INICIAR ===== */
+function telaErro(titulo, texto){
+  $("etapas").style.display = "none"; $("rodape").style.display = "none";
+  $("palco").innerHTML = `<div class="erro-tela"><b>${titulo}</b>${texto}</div>`;
+}
+async function iniciar(){
+  atualizarAvatar();
+  if (!SLUG){ aplicar(); return; }                       // sem link de loja = demonstração
+  if (!sb) return telaErro("Sem conexão", "Não foi possível carregar a agenda. Confira sua internet e recarregue a página.");
+  $("nomeNegocio").textContent = "Carregando...";
+  const {data, error} = await sb.from("negocios").select("config").eq("slug", SLUG).maybeSingle();
+  if (error) return telaErro("Sem conexão", "Não foi possível carregar a agenda. Confira sua internet e recarregue a página.");
+  if (!data || !(data.config.profissionais || []).some(p=>p.ativo !== false)) return telaErro("Agenda não encontrada", "Confira se o link está certo ou fale com o estabelecimento.");
+  CFG = data.config; N = CFG; nichoId = CFG.nicho;
+  aplicar();
+  carregarOcupados();
+}
+/* atualiza os horários ocupados a cada minuto enquanto o cliente escolhe */
+setInterval(()=>{ if (!DEMO() && passo === 2) carregarOcupados().then(()=>{ if (passo === 2){ desenharHorarios(); atualizarRodape(); } }); }, 60000);
+
+iniciar();
+</script>
+</body>
+</html>

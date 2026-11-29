@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Painel do profissional · Agenda online</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --fundo:#FAF8F5; --tinta:#1D1B19; --suave:#8A847D; --linha:#ECE7E1; --cartao:#FFFFFF;
+    --acento:#B9787A; --acento-claro:#F4E9E7;
+    --serif:'DM Serif Display',Georgia,serif; --sans:'Manrope',Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;background:var(--fundo)}
+  body{font-family:var(--sans);color:var(--tinta);overflow:hidden}
+  button{font-family:inherit;color:inherit;cursor:pointer}
+  .app{position:relative;max-width:720px;height:100%;margin:0 auto;display:flex;flex-direction:column;overflow:clip;background:var(--fundo)}
+
+  /* topo */
+  .topo{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 8px;flex:none}
+  .marca small{display:block;font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--suave);font-weight:600}
+  .marca h1{font-family:var(--serif);font-weight:400;font-size:24px;line-height:1.1}
+  .ver-agenda{border:1.5px solid var(--linha);background:var(--cartao);border-radius:20px;padding:8px 13px;font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:6px}
+  .ver-agenda svg{width:14px;height:14px}
+
+  .conteudo{flex:1;overflow-y:auto;padding:6px 20px 28px}
+  .conteudo::-webkit-scrollbar{display:none}
+  .titulo{font-family:var(--serif);font-weight:400;font-size:27px;line-height:1.15;margin:6px 0 4px}
+  .sub{font-size:13.5px;color:var(--suave);margin-bottom:16px;line-height:1.5}
+  .rot{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--suave);margin:22px 0 10px;display:flex;justify-content:space-between;align-items:center}
+  .rot button{border:0;background:none;font-size:12.5px;font-weight:700;color:var(--acento);text-transform:none;letter-spacing:0}
+
+  /* números */
+  .numeros{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .num{background:var(--cartao);border:1px solid var(--linha);border-radius:18px;padding:14px 16px}
+  .num small{font-size:12px;color:var(--suave);font-weight:600}
+  .num b{display:block;font-size:24px;font-weight:700;margin-top:4px;letter-spacing:-.5px}
+  .num.destaque{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+  .num.destaque small{color:rgba(255,255,255,.65)}
+  .num.alerta{background:var(--acento-claro);border-color:var(--acento)}
+
+  /* cartões de agendamento */
+  .ag{background:var(--cartao);border:1px solid var(--linha);border-radius:18px;padding:14px;margin-bottom:10px;display:flex;gap:14px}
+  .ag .hr{flex:none;width:54px;text-align:center;border-right:1px solid var(--linha);padding-right:12px}
+  .ag .hr b{display:block;font-size:16px;font-weight:700}
+  .ag .hr small{font-size:11.5px;color:var(--suave)}
+  .ag .meio{flex:1;min-width:0}
+  .ag .cab{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+  .ag .cab b{font-size:15px;font-weight:700}
+  .ag p{font-size:12.5px;color:var(--suave);margin-top:3px;line-height:1.45}
+  .ag .acoes{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
+  .ag .acoes button{border:1.5px solid var(--linha);background:transparent;border-radius:10px;padding:7px 11px;font-size:12px;font-weight:700}
+  .ag .acoes button.sim{background:var(--tinta);border-color:var(--tinta);color:#fff}
+  .ag .acoes button.zap{border-color:#cfe8d6;color:#2D7A4A}
+  .ag.bloq{background:repeating-linear-gradient(-45deg,#f6f3ef,#f6f3ef 8px,#fff 8px,#fff 16px)}
+  .status-pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:4px 9px;border-radius:20px;background:#FBF1DC;color:#9A6B12;white-space:nowrap;flex:none}
+  .status-pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+  .status-pill.ok{background:#E6F2EA;color:#2D7A4A}
+  .status-pill.fim{background:#ECEAE7;color:#5c5650}
+  .status-pill.cancel{background:#F5E6E6;color:#A33}
+  .lemb{font-size:11.5px;font-weight:600;color:var(--acento)}
+  .modelo{min-height:96px;font-size:13px;line-height:1.5}
+  .vars{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+  .vars button{border:1px solid var(--linha);background:var(--fundo);border-radius:8px;padding:5px 8px;font-size:11.5px;font-weight:700;color:var(--suave)}
+  .previa{background:#E7F6EC;border-radius:14px 14px 14px 4px;padding:11px 13px;font-size:13px;line-height:1.5;margin:8px 0 14px;color:#1d3b28}
+  .vazio{text-align:center;color:var(--suave);font-size:13.5px;padding:26px 10px;background:var(--cartao);border:1px dashed var(--linha);border-radius:18px}
+
+  /* agenda do dia */
+  .dias{display:flex;gap:8px;overflow-x:auto;margin:0 -20px 14px;padding:2px 20px;scrollbar-width:none}
+  .dias::-webkit-scrollbar{display:none}
+  .dia{flex:none;width:54px;border:1.5px solid var(--linha);background:var(--cartao);border-radius:16px;padding:9px 0;text-align:center}
+  .dia small{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--suave);font-weight:600}
+  .dia b{display:block;font-size:18px;font-weight:700;margin-top:2px}
+  .dia i{display:block;min-width:16px;height:16px;line-height:16px;border-radius:8px;font-style:normal;font-size:10px;font-weight:700;margin:4px auto 0;width:fit-content;padding:0 5px;background:var(--acento-claro);color:var(--acento)}
+  .dia i:empty{background:transparent}
+  .dia.ativo{background:var(--tinta);border-color:var(--tinta);color:#fff}
+  .dia.ativo small{color:rgba(255,255,255,.7)}
+  .chips{display:flex;gap:8px;overflow-x:auto;margin:0 -20px 14px;padding:0 20px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;border:1px solid var(--linha);background:var(--cartao);border-radius:20px;padding:8px 15px;font-size:13px;font-weight:600}
+  .chip.ativo{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+  .botoes{display:flex;gap:8px;margin-bottom:14px}
+  .botoes .btn{flex:1;padding:12px;font-size:13px}
+
+  /* listas */
+  .linha{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--cartao);border:1px solid var(--linha);border-radius:16px;padding:13px 14px;margin-bottom:8px}
+  .linha .txt{flex:1;min-width:0}
+  .linha b{display:block;font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .linha small{font-size:12.5px;color:var(--suave)}
+  .linha .valor{font-weight:700;font-size:14px;text-align:right}
+  .linha .valor s{display:block;font-size:11px;color:var(--suave);font-weight:500}
+  .linha.inativo{opacity:.5}
+  .bola{width:42px;height:42px;border-radius:50%;background:var(--acento-claro);color:var(--acento);display:grid;place-items:center;font-weight:700;font-size:16px;flex:none}
+  .capinha{width:46px;height:46px;border-radius:14px;flex:none;overflow:hidden;display:grid;place-items:center;font-family:var(--serif);font-size:24px;color:rgba(255,255,255,.85)}
+  .capinha img{width:100%;height:100%;object-fit:cover}
+  .grupo{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--suave);margin:16px 4px 8px}
+  .segmento{display:flex;background:var(--linha);border-radius:14px;padding:4px;margin-bottom:16px}
+  .segmento button{flex:1;border:0;background:transparent;padding:9px;border-radius:10px;font-size:13px;font-weight:600;color:var(--suave)}
+  .segmento button.ativo{background:var(--cartao);color:var(--tinta);box-shadow:0 2px 8px rgba(0,0,0,.06)}
+  .busca{position:relative;margin-bottom:14px}
+  .busca svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--suave)}
+  .busca input{padding-left:40px}
+
+  /* ajustes */
+  .bloco{background:var(--cartao);border:1px solid var(--linha);border-radius:20px;padding:6px 16px;margin-bottom:12px}
+  .item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--linha)}
+  .item:last-child{border-bottom:0}
+  .item span{font-size:14px;font-weight:500}
+  .item small{display:block;font-size:12px;color:var(--suave);font-weight:400}
+  .item input,.item select{width:auto;max-width:150px;padding:8px 10px;font-size:13.5px}
+  .chave{width:46px;height:26px;border-radius:13px;background:var(--linha);border:0;position:relative;flex:none;transition:.2s}
+  .chave::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.2s}
+  .chave.on{background:var(--acento)}
+  .chave.on::after{left:23px}
+  .semana{display:flex;gap:6px;flex-wrap:wrap;padding:12px 0}
+  .semana button{border:1.5px solid var(--linha);background:var(--cartao);border-radius:12px;padding:8px 0;width:44px;font-size:12px;font-weight:700}
+  .semana button.on{background:var(--tinta);border-color:var(--tinta);color:#fff}
+  .cores{display:flex;gap:10px;flex-wrap:wrap;padding:12px 0}
+  .cores button{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--linha)}
+  .cores button.on{box-shadow:0 0 0 2px var(--tinta)}
+
+  /* formulários */
+  .campo{margin-bottom:12px}
+  .campo label{display:block;font-size:12px;font-weight:600;margin-bottom:5px;color:var(--suave)}
+  .duas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  input,select,textarea{width:100%;border:1.5px solid var(--linha);border-radius:14px;padding:12px 14px;font-family:var(--sans);font-size:14px;color:var(--tinta);background:var(--cartao);outline:none;resize:none}
+  input:focus,select:focus,textarea:focus{border-color:var(--tinta)}
+  .marcar{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid var(--linha);background:var(--cartao);border-radius:14px;padding:11px 13px;margin-bottom:7px;font-size:14px;font-weight:500}
+  .marcar .q{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--linha);flex:none;display:grid;place-items:center}
+  .marcar .q svg{width:11px;height:11px;opacity:0}
+  .marcar.on{border-color:var(--acento);background:var(--acento-claro)}
+  .marcar.on .q{background:var(--acento);border-color:var(--acento)}
+  .marcar.on .q svg{opacity:1}
+  .marcar small{margin-left:auto;font-size:12px;color:var(--suave)}
+  .resumo-pac{background:var(--fundo);border-radius:14px;padding:12px 14px;font-size:13px;color:var(--suave);margin:6px 0 12px;line-height:1.6}
+  .resumo-pac b{color:var(--tinta)}
+  .foto-capa{position:relative;height:150px;border-radius:18px;overflow:hidden;margin-bottom:14px;display:grid;place-items:center;font-family:var(--serif);font-size:80px;color:rgba(255,255,255,.4)}
+  .foto-capa img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .foto-capa label{position:absolute;right:10px;bottom:10px;background:rgba(255,255,255,.92);color:var(--tinta);font-family:var(--sans);font-size:12.5px;font-weight:700;padding:8px 12px;border-radius:12px;cursor:pointer}
+  .foto-capa input{display:none}
+
+  .btn{border:0;border-radius:16px;padding:15px 22px;font-size:14.5px;font-weight:700;background:var(--tinta);color:#fff;white-space:nowrap}
+  .btn.cheio{width:100%}
+  .btn.acento{background:var(--acento)}
+  .btn.linha{background:transparent;color:var(--tinta);border:1.5px solid var(--tinta)}
+  .btn.perigo{background:transparent;color:#A33;border:1.5px solid #E8CACA}
+  .btn+.btn{margin-top:10px}
+  .botoes .btn+.btn{margin-top:0}
+
+  /* navegação inferior */
+  .abas{flex:none;display:flex;justify-content:space-around;padding:8px 8px 14px;border-top:1px solid var(--linha);background:var(--fundo)}
+  .abas button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:700;color:var(--suave);padding:6px 10px;border-radius:12px;position:relative}
+  .abas svg{width:22px;height:22px}
+  .abas button.ativo{color:var(--tinta)}
+  .abas button.ativo::after{content:"";position:absolute;top:-9px;width:24px;height:3px;border-radius:2px;background:var(--acento)}
+  .abas .cont{position:absolute;top:0;right:4px;min-width:17px;height:17px;border-radius:9px;background:var(--acento);color:#fff;font-size:10px;display:grid;place-items:center;padding:0 4px}
+
+  /* painel deslizante */
+  .fundo-escuro{position:absolute;inset:0;background:rgba(29,27,25,.4);opacity:0;pointer-events:none;transition:.3s;z-index:50}
+  .fundo-escuro.on{opacity:1;pointer-events:auto}
+  .painel{position:absolute;left:0;right:0;bottom:0;max-height:92%;background:var(--fundo);border-radius:28px 28px 0 0;z-index:60;transform:translateY(102%);visibility:hidden;
+          transition:transform .38s cubic-bezier(.22,.8,.3,1),visibility 0s .38s;display:flex;flex-direction:column}
+  .painel.on{transform:none;visibility:visible;transition:transform .38s cubic-bezier(.22,.8,.3,1),visibility 0s}
+  .painel .pega{width:42px;height:4px;border-radius:2px;background:var(--linha);margin:10px auto 0}
+  .painel .cab{display:flex;justify-content:space-between;align-items:center;padding:14px 22px 6px}
+  .painel .cab h3{font-family:var(--serif);font-weight:400;font-size:25px}
+  .fechar{width:34px;height:34px;border-radius:50%;border:1px solid var(--linha);background:var(--cartao);display:grid;place-items:center;flex:none}
+  .fechar svg{width:14px;height:14px}
+  .painel .corpo{overflow-y:auto;padding:8px 22px 28px}
+
+  /* login */
+  .entrada{flex:1;overflow-y:auto;padding:40px 26px}
+  .entrada .titulo{font-size:34px}
+  .nichos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+  .nichos button{border:1.5px solid var(--linha);background:var(--cartao);border-radius:14px;padding:12px 10px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;text-align:left}
+  .nichos button i{width:12px;height:12px;border-radius:50%;flex:none}
+  .nichos button.ativo{border-color:var(--tinta)}
+
+  .ficha-topo{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+  .ficha-topo .bola{width:58px;height:58px;font-size:22px}
+  .ficha-topo b{font-size:18px}
+  .mini-num{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+  .mini-num div{background:var(--cartao);border:1px solid var(--linha);border-radius:14px;padding:10px;text-align:center}
+  .mini-num b{display:block;font-size:16px}
+  .mini-num small{font-size:11px;color:var(--suave)}
+  .hist{font-size:13px;padding:10px 0;border-bottom:1px solid var(--linha);display:flex;justify-content:space-between;gap:10px}
+  .hist:last-child{border-bottom:0}
+  .hist span{color:var(--suave)}
+
+  .toast{position:absolute;left:50%;top:16px;transform:translate(-50%,-30px);background:var(--tinta);color:#fff;font-size:13px;font-weight:600;padding:11px 18px;border-radius:30px;opacity:0;transition:.3s;z-index:90;white-space:nowrap;pointer-events:none}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* =========================================================
+   MODELOS INICIAIS (os mesmos da agenda)
+   ========================================================= */
+const NICHOS = {
+  manicure:{
+    rotulo:"Manicure e pedicure", nome:"Studio Lis", acento:"#B9787A", claro:"#F6EBEA",
+    abre:"09:00", fecha:"19:00", intervalo:["12:00","13:00"], diasFechado:[0],
+    categorias:["Mãos","Pés","Alongamento"],
+    servicos:[
+      {id:"m1",cat:"Mãos",nome:"Manicure tradicional",min:40,preco:35},
+      {id:"m2",cat:"Mãos",nome:"Esmaltação em gel",min:60,preco:70},
+      {id:"m3",cat:"Mãos",nome:"Spa das mãos",min:30,preco:40},
+      {id:"m4",cat:"Pés",nome:"Pedicure tradicional",min:50,preco:40},
+      {id:"m5",cat:"Pés",nome:"Plástica dos pés",min:60,preco:75},
+      {id:"m6",cat:"Alongamento",nome:"Alongamento em fibra",min:120,preco:180},
+      {id:"m7",cat:"Alongamento",nome:"Manutenção do alongamento",min:90,preco:110}
+    ],
+    profissionais:[
+      {id:"p1",nome:"Juliana",esp:"Nail designer",nota:"4,9",aval:212,foto:"",cor:["#C9898B","#8E5A5E"],folga:[1],servicos:["m1","m2","m3","m4","m5","m6","m7"],bio:"Especialista em alongamento e unhas decoradas há 8 anos."},
+      {id:"p2",nome:"Camila",esp:"Manicure e pedicure",nota:"4,8",aval:164,foto:"",cor:["#D4A59A","#A0675C"],folga:[3],servicos:["m1","m2","m3","m4","m5"],bio:"Atendimento caprichado, foco em cutilagem perfeita e esmaltação."},
+      {id:"p3",nome:"Renata",esp:"Podóloga",nota:"5,0",aval:98,foto:"",cor:["#B59AA8","#6F5466"],folga:[6],servicos:["m4","m5","m3"],bio:"Cuidados com os pés, plástica e tratamentos."}
+    ]
+  },
+  cabelo:{
+    rotulo:"Salão de beleza", nome:"Bella Hair", acento:"#9C7656", claro:"#F3ECE5",
+    abre:"09:00", fecha:"19:00", intervalo:["12:00","13:00"], diasFechado:[0,1],
+    categorias:["Corte","Cor","Tratamento","Penteado"],
+    servicos:[
+      {id:"c1",cat:"Corte",nome:"Corte feminino",min:60,preco:90},
+      {id:"c2",cat:"Corte",nome:"Corte + escova",min:90,preco:130},
+      {id:"c3",cat:"Cor",nome:"Coloração raiz",min:90,preco:150},
+      {id:"c4",cat:"Cor",nome:"Mechas / luzes",min:180,preco:380},
+      {id:"c5",cat:"Tratamento",nome:"Hidratação profunda",min:60,preco:90},
+      {id:"c6",cat:"Tratamento",nome:"Progressiva",min:180,preco:280},
+      {id:"c7",cat:"Penteado",nome:"Escova modelada",min:45,preco:60},
+      {id:"c8",cat:"Penteado",nome:"Penteado para festa",min:90,preco:180}
+    ],
+    profissionais:[
+      {id:"p1",nome:"Fernanda",esp:"Hair stylist e colorista",nota:"4,9",aval:301,foto:"",cor:["#B08A6C","#6E4F38"],folga:[2],servicos:["c1","c2","c3","c4","c5","c7"],bio:"Colorista especializada em loiros e mechas naturais."},
+      {id:"p2",nome:"Patrícia",esp:"Cabeleireira",nota:"4,8",aval:187,foto:"",cor:["#C2A58C","#86664D"],folga:[4],servicos:["c1","c2","c5","c6","c7","c8"],bio:"Cortes, progressiva e penteados para noivas e festas."},
+      {id:"p3",nome:"Bruna",esp:"Terapeuta capilar",nota:"5,0",aval:76,foto:"",cor:["#9F8F7E","#5E5145"],folga:[6],servicos:["c5","c6","c7"],bio:"Tratamentos para recuperar fios danificados."}
+    ]
+  },
+  estetica:{
+    rotulo:"Estética", nome:"Espaço Essência", acento:"#6F8F7E", claro:"#E9F0EC",
+    abre:"08:00", fecha:"20:00", intervalo:["12:00","13:00"], diasFechado:[0],
+    categorias:["Facial","Corporal","Sobrancelha","Depilação"],
+    servicos:[
+      {id:"e1",cat:"Facial",nome:"Limpeza de pele",min:60,preco:150},
+      {id:"e2",cat:"Facial",nome:"Peeling de diamante",min:45,preco:130},
+      {id:"e3",cat:"Corporal",nome:"Drenagem linfática",min:60,preco:120},
+      {id:"e4",cat:"Corporal",nome:"Massagem relaxante",min:60,preco:140},
+      {id:"e5",cat:"Sobrancelha",nome:"Design de sobrancelha",min:30,preco:45},
+      {id:"e6",cat:"Sobrancelha",nome:"Design com henna",min:45,preco:60},
+      {id:"e7",cat:"Depilação",nome:"Depilação pernas",min:40,preco:70},
+      {id:"e8",cat:"Depilação",nome:"Depilação axilas",min:15,preco:25}
+    ],
+    profissionais:[
+      {id:"p1",nome:"Mariana",esp:"Esteticista facial",nota:"4,9",aval:143,foto:"",cor:["#8FAA9B","#4E6B5C"],folga:[1],servicos:["e1","e2","e5","e6"],bio:"Pele, sobrancelha e protocolos faciais personalizados."},
+      {id:"p2",nome:"Larissa",esp:"Massoterapeuta",nota:"5,0",aval:122,foto:"",cor:["#A7B39A","#636F57"],folga:[3],servicos:["e3","e4"],bio:"Drenagem e massagens para corpo e mente leves."},
+      {id:"p3",nome:"Tatiane",esp:"Depiladora",nota:"4,8",aval:89,foto:"",cor:["#9DB0AE","#5B6E6C"],folga:[5],servicos:["e5","e7","e8"],bio:"Depilação rápida, com cera de qualidade e cuidado."}
+    ]
+  },
+  barbearia:{
+    rotulo:"Barbearia", nome:"Navalha & Co.", acento:"#3A3532", claro:"#ECEAE7",
+    abre:"09:00", fecha:"20:00", intervalo:["13:00","14:00"], diasFechado:[0],
+    categorias:["Cabelo","Barba","Combos"],
+    servicos:[
+      {id:"b1",cat:"Cabelo",nome:"Corte masculino",min:40,preco:50},
+      {id:"b2",cat:"Cabelo",nome:"Corte na máquina",min:20,preco:30},
+      {id:"b3",cat:"Cabelo",nome:"Pigmentação",min:30,preco:40},
+      {id:"b4",cat:"Barba",nome:"Barba com toalha quente",min:30,preco:40},
+      {id:"b5",cat:"Barba",nome:"Acabamento / pezinho",min:15,preco:15},
+      {id:"b6",cat:"Combos",nome:"Corte + barba",min:60,preco:80},
+      {id:"b7",cat:"Combos",nome:"Corte + barba + sobrancelha",min:75,preco:95}
+    ],
+    profissionais:[
+      {id:"p1",nome:"Diego",esp:"Barbeiro",nota:"4,9",aval:356,foto:"",cor:["#6B625C","#2E2A27"],folga:[1],servicos:["b1","b2","b3","b4","b5","b6","b7"],bio:"Degradê, navalhado e barba desenhada."},
+      {id:"p2",nome:"Rafa",esp:"Barbeiro",nota:"4,8",aval:241,foto:"",cor:["#7D746A","#3E3832"],folga:[2],servicos:["b1","b2","b4","b5","b6"],bio:"Cortes clássicos e modernos, atendimento sem pressa."},
+      {id:"p3",nome:"Lucas",esp:"Barbeiro e visagista",nota:"5,0",aval:118,foto:"",cor:["#8A8178","#4A433D"],folga:[3],servicos:["b1","b3","b6","b7"],bio:"Visagismo: o corte certo para o formato do seu rosto."}
+    ]
+  }
+};
+
+
+const PAGAMENTOS = [
+  {id:"pix",nome:"Pix"},{id:"credito",nome:"Cartão de crédito"},{id:"debito",nome:"Cartão de débito"},{id:"dinheiro",nome:"Dinheiro"}
+];
+const CORES = ["#B9787A","#9C7656","#6F8F7E","#3A3532","#5B7A99","#8C7BA8","#B5654A","#A8895C"];
+
+/* =========================================================
+   CONEXÃO COM O SUPABASE
+   ========================================================= */
+const SUPA_URL = "https://snmuebtfqdschtezlaqd.supabase.co";
+const SUPA_KEY = "sb_publishable_20mvejAtCms8qApGF_hPNg_fwF0JSZf";
+const sb = window.supabase ? window.supabase.createClient(SUPA_URL, SUPA_KEY) : null;
+const PAGINA_CLIENTE = "index.html";   // arquivo da agenda do cliente (mesma pasta)
+
+const $ = id => document.getElementById(id);
+
+let USER = null;       // usuário logado (Supabase Auth)
+let NEG = null;        // {id, slug}
+let CFG = null;        // configuração do estabelecimento
+let ags = [], clientes = [], bloqueios = [];
+let logado = false;
+let aba = "inicio";
+let diaAg = null, proAg = "todos", abaServ = "servicos", buscaCli = "";
+let nichoSetup = "manicure";
+let modoEntrada = "entrar";
+let canal = null;
+
+/* =========================================================
+   UTILITÁRIOS
+   ========================================================= */
+const dinheiro = v => "R$ " + Number(v||0).toFixed(2).replace(".", ",");
+const DIAS = ["dom","seg","ter","qua","qui","sex","sáb"];
+const DIAS_LONGO = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+const emMin = h => { const [a,b] = h.split(":").map(Number); return a*60+b; };
+const paraHora = m => String(Math.floor(m/60)).padStart(2,"0") + ":" + String(m%60).padStart(2,"0");
+const chaveData = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+const deChave = k => { const [a,m,d] = k.split("-").map(Number); return new Date(a, m-1, d); };
+const hoje0 = ()=>{ const d = new Date(); d.setHours(0,0,0,0); return d; };
+const hojeK = ()=> chaveData(new Date());
+const somaDias = (d,n)=>{ const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const dataCurta = k => { const d = deChave(k); return `${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}`; };
+const dataLonga = k => { const d = deChave(k), s = `${DIAS_LONGO[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}`; return s[0].toUpperCase()+s.slice(1); };
+const fmtDur = m => m >= 60 ? `${Math.floor(m/60)}h${m%60 ? String(m%60).padStart(2,"0") : ""}` : `${m} min`;
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const novoId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,5);
+const soNumeros = z => String(z||"").replace(/\D/g,"");
+const linkZap = (z, msg) => `https://wa.me/55${soNumeros(z)}?text=${encodeURIComponent(msg)}`;
+function clarear(hex, p){ const n = parseInt(hex.slice(1),16); const c = [n>>16, n>>8&255, n&255].map(v=>Math.round(v + (255-v)*p)); return "#" + c.map(v=>v.toString(16).padStart(2,"0")).join(""); }
+function escurecer(hex, p){ const n = parseInt(hex.slice(1),16); const c = [n>>16, n>>8&255, n&255].map(v=>Math.round(v*(1-p))); return "#" + c.map(v=>v.toString(16).padStart(2,"0")).join(""); }
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const X_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const slugify = t => String(t||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40);
+const linkAgenda = ()=> new URL(PAGINA_CLIENTE + "?loja=" + NEG.slug, location.href).href;
+
+function erroTxt(error){
+  const m = (error && error.message) || "";
+  if (/Invalid login credentials/i.test(m)) return "E-mail ou senha incorretos";
+  if (/Email not confirmed/i.test(m)) return "Confirme seu e-mail: clique no link que enviamos e depois entre";
+  if (/already registered|already been registered/i.test(m)) return "Esse e-mail já tem conta. Toque em Entrar.";
+  if (/Password should be/i.test(m)) return "A senha precisa ter pelo menos 6 caracteres";
+  if (/rate limit|security purposes/i.test(m)) return "Muitas tentativas. Espere um minuto e tente de novo.";
+  if (/fetch|network/i.test(m)) return "Sem conexão com a internet";
+  if (/duplicate key|negocios_slug/i.test(m)) return "Esse link já está em uso. Escolha outro.";
+  return m || "Algo deu errado. Tente de novo.";
+}
+/* guarda no Supabase e avisa se der erro */
+async function gravar(promessa, ok){
+  const {error} = await promessa;
+  if (error){ aviso("Não salvou: " + erroTxt(error)); await recarregar(); render(); return false; }
+  if (ok) aviso(ok);
+  return true;
+}
+
+/* ===== conversão entre o banco (colunas) e o formato usado nas telas ===== */
+const deAg = r => ({id:r.id, pro:r.pro, proNome:r.pro_nome, servicos:r.servicos || [], dur:r.dur, total:Number(r.total), data:r.data, hora:r.hora,
+  pagamento:r.pagamento, obs:r.obs, status:r.status, clienteNome:r.cliente_nome, clienteZap:r.cliente_zap, origem:r.origem,
+  criadoEm:r.criado_em, lembretes:r.lembretes, lembrete24:r.lembrete24, lembrete1h:r.lembrete1h});
+const deCli = r => ({id:r.id, nome:r.nome, zap:r.zap || "", niver:r.niver || "", notas:r.notas || "", criadoEm:r.criado_em});
+const deBloq = r => ({id:r.id, pro:r.pro, data:r.data, de:r.de, ate:r.ate, motivo:r.motivo || ""});
+
+async function todasLinhas(tabela){
+  let tudo = [], de = 0;
+  while (true){
+    const {data, error} = await sb.from(tabela).select("*").eq("negocio_id", NEG.id).order("id").range(de, de + 999);
+    if (error) throw error;
+    tudo = tudo.concat(data); if (data.length < 1000) break; de += 1000;
+  }
+  return tudo;
+}
+async function recarregar(){
+  try {
+    const [a, c, b] = await Promise.all([todasLinhas("agendamentos"), todasLinhas("clientes"), todasLinhas("bloqueios")]);
+    ags = a.map(deAg); clientes = c.map(deCli); bloqueios = b.map(deBloq);
+    return true;
+  } catch(e){ aviso("Sem conexão: " + erroTxt(e)); return false; }
+}
+
+async function salvarCfg(msg){
+  aplicarCores();
+  const ok = await gravar(sb.from("negocios").update({config: CFG}).eq("id", NEG.id));
+  if (ok && msg !== false) aviso(msg || "Salvo · a agenda já foi atualizada");
+}
+function aplicarCores(){
+  if (!CFG) return;
+  document.documentElement.style.setProperty("--acento", CFG.acento);
+  document.documentElement.style.setProperty("--acento-claro", CFG.claro);
+  document.title = `Painel · ${CFG.nome}`;
+}
+const proPorId = id => CFG.profissionais.find(p=>p.id===id);
+const servPorId = id => CFG.servicos.find(s=>s.id===id);
+function capinha(p){ return `<span class="capinha" style="background:linear-gradient(150deg,${p.cor[0]},${p.cor[1]})">${p.foto ? `<img src="${esc(p.foto)}">` : esc(p.nome[0]||"?")}</span>`; }
+function pill(s){
+  return {aguardando:'<span class="status-pill">Aguardando</span>', confirmado:'<span class="status-pill ok">Confirmado</span>',
+    concluido:'<span class="status-pill fim">Concluído</span>', cancelado:'<span class="status-pill cancel">Cancelado</span>',
+    recusado:'<span class="status-pill cancel">Recusado</span>', faltou:'<span class="status-pill cancel">Faltou</span>'}[s] || "";
+}
+const ativos = a => ["aguardando","confirmado","concluido"].includes(a.status);
+const meusAgs = ()=> ags;
+
+/* =========================================================
+   LEMBRETES POR WHATSAPP
+   ========================================================= */
+const LEMBRETE_PADRAO = {
+  dia:true, hora:true,
+  msgDia:"Olá, {nome}! Passando para lembrar do seu horário amanhã ({data}) às {hora}: {servico} com {profissional}. Se precisar remarcar, é só responder esta mensagem. — {estabelecimento}",
+  msgHora:"Oi, {nome}! Seu horário de {servico} com {profissional} é daqui a 1 hora, às {hora}. Te esperamos! — {estabelecimento}"
+};
+function cfgLembrete(){ if (!CFG.lembretes) CFG.lembretes = {...LEMBRETE_PADRAO}; return CFG.lembretes; }
+function textoLembrete(modelo, a){
+  const p = proPorId(a.pro);
+  return modelo.replace(/\{nome\}/g, (a.clienteNome||"").split(" ")[0]).replace(/\{servico\}/g, a.servicos.join(" + "))
+    .replace(/\{profissional\}/g, p ? p.nome : a.proNome).replace(/\{data\}/g, dataCurta(a.data)).replace(/\{hora\}/g, a.hora)
+    .replace(/\{estabelecimento\}/g, CFG.nome);
+}
+const inicioAg = a => { const d = deChave(a.data); d.setMinutes(emMin(a.hora)); return d; };
+function lembretesPendentes(){
+  const L = cfgLembrete(), agora = new Date(), out = [];
+  meusAgs().filter(a=>a.status==="confirmado" && a.clienteZap && a.lembretes !== false).forEach(a=>{
+    const ini = inicioAg(a), criado = a.criadoEm ? new Date(a.criadoEm) : new Date(0);
+    const h24 = new Date(ini - 24*3600e3), h1 = new Date(ini - 3600e3);
+    if (L.dia && !a.lembrete24 && agora >= h24 && agora < h1 && criado < h24) out.push({a, tipo:"dia"});
+    if (L.hora && !a.lembrete1h && agora >= h1 && agora < ini) out.push({a, tipo:"hora"});
+  });
+  return out.sort((x,y)=>inicioAg(x.a) - inicioAg(y.a));
+}
+document.addEventListener("click", e=>{
+  const b = e.target.closest("[data-lemb]"); if (!b) return;
+  const a = ags.find(x=>x.id === +b.dataset.lemb); if (!a) return;
+  const tipo = b.dataset.tipo, L = cfgLembrete();
+  window.open(linkZap(a.clienteZap, textoLembrete(tipo==="dia" ? L.msgDia : L.msgHora, a)), "_blank");
+  const campo = tipo==="dia" ? "lembrete24" : "lembrete1h", quando = new Date().toISOString();
+  a[campo] = quando; render();
+  gravar(sb.from("agendamentos").update({[campo]: quando}).eq("id", a.id), "Lembrete marcado como enviado");
+});
+setInterval(async ()=>{ if (logado && !$("painel").classList.contains("on")){ await recarregar(); render(); } }, 60000);
+
+/* =========================================================
+   TELAS DE ENTRADA (login / criar conta / montar a agenda)
+   ========================================================= */
+function telaEntrada(){
+  const app = $("app");
+  const criar = modoEntrada === "criar";
+  app.innerHTML = `<div class="entrada">
+    <p class="sub" style="margin:0;letter-spacing:1.6px;text-transform:uppercase;font-size:11px;font-weight:700">Agenda online · MANHUB</p>
+    <h1 class="titulo">${criar ? "Crie sua<br>conta" : "Painel do<br>profissional"}</h1>
+    <p class="sub">${criar ? "Use seu e-mail. Depois você monta sua agenda em 1 minuto." : "Entre com seu e-mail e senha."}</p>
+    <div class="campo"><label>E-mail</label><input id="lEmail" type="email" autocomplete="email" autocapitalize="off"></div>
+    <div class="campo"><label>Senha</label><input id="lSenha" type="password" autocomplete="${criar ? "new-password" : "current-password"}" placeholder="${criar ? "Mínimo 6 caracteres" : ""}"></div>
+    <button class="btn cheio" id="btnEntrar">${criar ? "Criar conta" : "Entrar"}</button>
+    <p class="sub" style="text-align:center;margin-top:16px">${criar ? "Já tem conta?" : "Ainda não tem conta?"}
+      <button id="btnTroca" style="border:0;background:none;font-weight:700;text-decoration:underline;font-size:13.5px">${criar ? "Entrar" : "Criar conta"}</button></p>
+    ${criar ? "" : `<p class="sub" style="text-align:center;margin:0"><button id="btnEsqueci" style="border:0;background:none;color:var(--suave);text-decoration:underline;font-size:12.5px">Esqueci minha senha</button></p>`}
+    <div id="msgEntrada"></div>
+  </div><div class="toast" id="toast"></div>`;
+  $("btnTroca").onclick = ()=>{ modoEntrada = criar ? "entrar" : "criar"; telaEntrada(); };
+  const enviar = async ()=>{
+    const email = $("lEmail").value.trim(), senha = $("lSenha").value;
+    if (!/^\S+@\S+\.\S+$/.test(email)) return aviso("Digite um e-mail válido");
+    if (senha.length < 6) return aviso("A senha precisa ter pelo menos 6 caracteres");
+    $("btnEntrar").disabled = true;
+    if (criar){
+      const {data, error} = await sb.auth.signUp({email, password: senha, options:{emailRedirectTo: location.href.split("#")[0].split("?")[0]}});
+      $("btnEntrar").disabled = false;
+      if (error) return aviso(erroTxt(error));
+      if (!data.session){
+        $("msgEntrada").innerHTML = `<div class="vazio" style="margin-top:18px;text-align:left;line-height:1.6"><b style="color:var(--tinta)">Falta só confirmar o e-mail.</b><br>
+          Enviamos um link para <b>${esc(email)}</b>. Abra seu e-mail, clique no link e depois volte aqui e toque em <b>Entrar</b>.<br>
+          <small>Não chegou? Olhe a caixa de spam.</small></div>`;
+        modoEntrada = "entrar";
+      }
+    } else {
+      const {error} = await sb.auth.signInWithPassword({email, password: senha});
+      $("btnEntrar").disabled = false;
+      if (error) return aviso(erroTxt(error));
+    }
+  };
+  $("btnEntrar").onclick = enviar;
+  $("lSenha").onkeydown = e=>{ if (e.key === "Enter") enviar(); };
+  if ($("btnEsqueci")) $("btnEsqueci").onclick = async ()=>{
+    const email = $("lEmail").value.trim();
+    if (!/^\S+@\S+\.\S+$/.test(email)) return aviso("Digite seu e-mail no campo acima");
+    const {error} = await sb.auth.resetPasswordForEmail(email, {redirectTo: location.href.split("#")[0].split("?")[0]});
+    if (error) return aviso(erroTxt(error));
+    $("msgEntrada").innerHTML = `<div class="vazio" style="margin-top:18px">Se esse e-mail tiver conta, enviamos um link para criar uma senha nova.</div>`;
+  };
+}
+function telaNovaSenha(){
+  $("app").innerHTML = `<div class="entrada">
+    <h1 class="titulo">Nova senha</h1><p class="sub">Digite a senha nova para o seu painel.</p>
+    <div class="campo"><label>Nova senha</label><input id="nSenha" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres"></div>
+    <button class="btn cheio" id="btnNova">Salvar senha</button></div><div class="toast" id="toast"></div>`;
+  $("btnNova").onclick = async ()=>{
+    const s = $("nSenha").value; if (s.length < 6) return aviso("A senha precisa ter pelo menos 6 caracteres");
+    const {error} = await sb.auth.updateUser({password: s});
+    if (error) return aviso(erroTxt(error));
+    aviso("Senha alterada"); recuperandoSenha = false; entrarNoPainel();
+  };
+}
+function telaSetup(){
+  const app = $("app");
+  app.innerHTML = `<div class="entrada">
+    <p class="sub" style="margin:0;letter-spacing:1.6px;text-transform:uppercase;font-size:11px;font-weight:700">Primeiro acesso</p>
+    <h1 class="titulo">Monte sua<br>agenda online</h1>
+    <p class="sub">Escolha o tipo do seu negócio. Já deixamos serviços de exemplo, e você muda tudo depois.</p>
+    <div class="nichos" id="setNichos"></div>
+    <div class="campo"><label>Nome do estabelecimento</label><input id="sNome" placeholder="Ex.: ${esc(NICHOS[nichoSetup].nome)}"></div>
+    <div class="campo"><label>Link da sua agenda</label><input id="sSlug" autocapitalize="off" placeholder="ex.: studio-lis"><small class="sub" id="sSlugPrev" style="display:block;margin:6px 2px 0;font-size:12px;word-break:break-all"></small></div>
+    <button class="btn cheio" id="btnCriar">Criar minha agenda</button>
+    <button class="btn cheio linha" id="btnSairSetup">Sair</button>
+  </div><div class="toast" id="toast"></div>`;
+  let slugManual = false;
+  const prev = ()=> $("sSlugPrev").textContent = "Seus clientes vão agendar em: " + new URL(PAGINA_CLIENTE + "?loja=" + ($("sSlug").value || "seu-link"), location.href).href;
+  const desenhaN = ()=> $("setNichos").innerHTML = Object.entries(NICHOS).map(([id,n])=>`<button class="${id===nichoSetup?'ativo':''}" data-n="${id}"><i style="background:${n.acento}"></i>${n.rotulo}</button>`).join("");
+  desenhaN(); prev();
+  $("setNichos").onclick = e=>{ const b = e.target.closest("[data-n]"); if (!b) return; nichoSetup = b.dataset.n; desenhaN(); $("sNome").placeholder = "Ex.: " + NICHOS[nichoSetup].nome; };
+  $("sNome").oninput = ()=>{ if (!slugManual){ $("sSlug").value = slugify($("sNome").value); prev(); } };
+  $("sSlug").oninput = ()=>{ slugManual = true; $("sSlug").value = slugify($("sSlug").value); prev(); };
+  $("btnSairSetup").onclick = ()=> sb.auth.signOut();
+  $("btnCriar").onclick = async ()=>{
+    const nome = $("sNome").value.trim(), slug = slugify($("sSlug").value);
+    if (!nome) return aviso("Digite o nome do estabelecimento");
+    if (slug.length < 3) return aviso("O link precisa ter pelo menos 3 letras");
+    const base = JSON.parse(JSON.stringify(NICHOS[nichoSetup]));
+    const config = Object.assign(base, {nicho: nichoSetup, nome, precisaAceite:true, pagamentos: PAGAMENTOS.map(p=>p.id), pacotes: [], lembretes:{...LEMBRETE_PADRAO}});
+    config.servicos.forEach(s=>s.ativo = true);
+    config.profissionais.forEach(p=>p.ativo = true);
+    $("btnCriar").disabled = true;
+    const {data, error} = await sb.from("negocios").insert({slug, dono: USER.id, config}).select("id, slug, config").single();
+    $("btnCriar").disabled = false;
+    if (error) return aviso(erroTxt(error));
+    NEG = {id:data.id, slug:data.slug}; CFG = data.config;
+    aviso("Agenda criada!"); abrirPainelPrincipal();
+  };
+}
+
+/* decide qual tela mostrar depois do login */
+async function entrarNoPainel(){
+  const {data, error} = await sb.from("negocios").select("id, slug, config").eq("dono", USER.id).maybeSingle();
+  if (error){ $("app").innerHTML = `<div class="entrada"><h1 class="titulo">Sem conexão</h1><p class="sub">Não foi possível carregar seus dados. Confira a internet e recarregue a página.</p></div>`; return; }
+  if (!data) return telaSetup();
+  NEG = {id:data.id, slug:data.slug}; CFG = data.config;
+  abrirPainelPrincipal();
+}
+async function abrirPainelPrincipal(){
+  aplicarCores();
+  $("app").innerHTML = `<div class="entrada"><p class="sub">Carregando sua agenda...</p></div>`;
+  await recarregar();
+  logado = true;
+  ouvirNovosPedidos();
+  iniciar();
+}
+/* aviso na hora quando chega um pedido novo */
+function ouvirNovosPedidos(){
+  if (canal) sb.removeChannel(canal);
+  canal = sb.channel("ags-" + NEG.id)
+    .on("postgres_changes", {event:"*", schema:"public", table:"agendamentos", filter:"negocio_id=eq." + NEG.id}, async p=>{
+      await recarregar();
+      if (p.eventType === "INSERT" && p.new && p.new.origem !== "painel") aviso("🔔 Novo pedido de agendamento!");
+      if (p.eventType === "UPDATE" && p.new && p.new.cancelado_por === "cliente" && p.old && p.new.status === "cancelado") aviso("Um cliente cancelou um horário");
+      if (!$("painel").classList.contains("on")) render();
+    }).subscribe();
+}
+
+/* =========================================================
+   ESTRUTURA DO PAINEL
+   ========================================================= */
+const ICONES = {
+  inicio:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>',
+  agenda:'<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  clientes:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.6c1.8.7 3 2.6 3.5 5.4"/>',
+  servicos:'<path d="M4 6h16M4 12h16M4 18h10"/>',
+  ajustes:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'
+};
+const NOMES_ABA = {inicio:"Início", agenda:"Agenda", clientes:"Clientes", servicos:"Serviços", ajustes:"Ajustes"};
+
+function iniciar(){
+  if (!logado) return telaEntrada();
+  aplicarCores();
+  $("app").innerHTML = `
+    <header class="topo">
+      <div class="marca"><small>Painel do profissional</small><h1 id="nomeNeg"></h1></div>
+      <button class="ver-agenda" id="btnVerAgenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Ver agenda</button>
+    </header>
+    <main class="conteudo" id="conteudo"></main>
+    <nav class="abas" id="abas"></nav>
+    <div class="fundo-escuro" id="fundo"></div>
+    <section class="painel" id="painel"><div class="pega"></div><div class="cab"><h3 id="pTitulo"></h3><button class="fechar" id="pFechar">${X_SVG}</button></div><div class="corpo" id="pCorpo"></div></section>
+    <div class="toast" id="toast"></div>`;
+  $("btnVerAgenda").onclick = ()=> window.open(linkAgenda(), "_blank");
+  $("fundo").onclick = $("pFechar").onclick = fecharPainel;
+  $("abas").onclick = e=>{ const b = e.target.closest("[data-aba]"); if (!b) return; aba = b.dataset.aba; render(); $("conteudo").scrollTop = 0; };
+  render();
+}
+function render(){
+  if (!logado || !$("abas")) return;
+  $("nomeNeg").textContent = CFG.nome;
+  const pend = meusAgs().filter(a=>a.status==="aguardando").length;
+  $("abas").innerHTML = Object.keys(NOMES_ABA).map(k=>`<button data-aba="${k}" class="${k===aba?'ativo':''}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONES[k]}</svg>${NOMES_ABA[k]}
+    ${k==="inicio" && pend ? `<span class="cont">${pend}</span>` : ""}</button>`).join("");
+  ({inicio:telaInicio, agenda:telaAgenda, clientes:telaClientes, servicos:telaServicos, ajustes:telaAjustes})[aba]();
+}
+
+/* ===== painel deslizante ===== */
+function abrirPainel(titulo, html, montar){
+  $("pTitulo").textContent = titulo; $("pCorpo").innerHTML = html; $("pCorpo").scrollTop = 0; delete $("pCorpo").dataset.cli;
+  $("painel").classList.add("on"); $("fundo").classList.add("on");
+  if (montar) montar();
+}
+function fecharPainel(){ $("painel").classList.remove("on"); $("fundo").classList.remove("on"); if (document.activeElement) document.activeElement.blur(); }
+
+/* =========================================================
+   CARTÃO DE AGENDAMENTO + AÇÕES
+   ========================================================= */
+function cartaoAg(a, mostrarData){
+  const p = proPorId(a.pro);
+  const fim = paraHora(emMin(a.hora) + a.dur);
+  let acoes = "";
+  if (a.status === "aguardando") acoes = `<button class="sim" data-st="confirmado" data-id="${a.id}">Aceitar</button><button data-st="recusado" data-id="${a.id}">Recusar</button>`;
+  if (a.status === "confirmado") acoes = `<button class="sim" data-st="concluido" data-id="${a.id}">Concluído</button><button data-st="faltou" data-id="${a.id}">Faltou</button><button data-st="cancelado" data-id="${a.id}">Cancelar</button>`;
+  return `<div class="ag">
+    <div class="hr"><b>${a.hora}</b><small>${fim}</small>${mostrarData ? `<small style="display:block;margin-top:4px;font-weight:700">${dataCurta(a.data)}</small>` : ""}</div>
+    <div class="meio">
+      <div class="cab"><b>${esc(a.clienteNome || "Cliente")}</b>${pill(a.status)}</div>
+      <p>${esc(a.servicos.join(" + "))}<br>${p ? esc(p.nome) + " · " : ""}${dinheiro(a.total)} · ${esc(a.pagamento)}${a.obs ? `<br><i>“${esc(a.obs)}”</i>` : ""}
+        ${a.status==="confirmado" ? `<br><span class="lemb">${a.lembretes===false ? "Cliente não quer lembretes" : `Lembretes: 1 dia ${a.lembrete24?"✓":"·"} &nbsp; 1 hora ${a.lembrete1h?"✓":"·"}`}</span>` : ""}</p>
+      <div class="acoes">${acoes}${a.clienteZap ? `<button class="zap" data-zap="${a.id}">WhatsApp</button>` : ""}</div>
+    </div></div>`;
+}
+document.addEventListener("click", e=>{
+  const st = e.target.closest("[data-st]");
+  if (st){
+    const a = ags.find(x=>x.id === +st.dataset.id); if (!a) return;
+    a.status = st.dataset.st;
+    const cli = $("pCorpo") && $("pCorpo").dataset.cli;
+    render(); if (cli && $("painel").classList.contains("on")) abrirFicha(cli);
+    gravar(sb.from("agendamentos").update({status: a.status, atualizado_em: new Date().toISOString()}).eq("id", a.id),
+      {confirmado:"Agendamento aceito", recusado:"Pedido recusado", concluido:"Marcado como concluído", faltou:"Marcado como falta", cancelado:"Agendamento cancelado"}[a.status]);
+    return;
+  }
+  const z = e.target.closest("[data-zap]");
+  if (z){
+    const a = ags.find(x=>x.id === +z.dataset.zap); if (!a) return;
+    const p = proPorId(a.pro), quando = `${dataLonga(a.data).toLowerCase()} às ${a.hora}`;
+    const msg = {
+      aguardando:`Olá, ${a.clienteNome}! Recebemos seu pedido de ${a.servicos.join(" + ")} para ${quando}. Já já confirmamos!`,
+      confirmado:`Olá, ${a.clienteNome}! Seu horário de ${a.servicos.join(" + ")} com ${p?p.nome:""} está confirmado para ${quando}. Até lá! — ${CFG.nome}`,
+      recusado:`Olá, ${a.clienteNome}! Infelizmente não conseguimos atender ${quando}. Que tal escolher outro horário na nossa agenda? ${linkAgenda()}`,
+      cancelado:`Olá, ${a.clienteNome}! Seu horário de ${quando} foi cancelado. Quando quiser, é só agendar de novo: ${linkAgenda()}`,
+      concluido:`Obrigado pela visita, ${a.clienteNome}! Esperamos você de novo em breve. — ${CFG.nome}`,
+      faltou:`Olá, ${a.clienteNome}! Sentimos sua falta hoje. Quer remarcar seu horário? ${linkAgenda()}`
+    }[a.status];
+    window.open(linkZap(a.clienteZap, msg), "_blank");
+  }
+});
+
+/* =========================================================
+   ABA: INÍCIO
+   ========================================================= */
+function telaInicio(){
+  const h = new Date().getHours(), saud = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+  const lista = meusAgs();
+  const hoje = lista.filter(a=>a.data===hojeK() && ["confirmado","concluido","aguardando"].includes(a.status)).sort((a,b)=>a.hora.localeCompare(b.hora));
+  const pend = lista.filter(a=>a.status==="aguardando" && a.data >= hojeK()).sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
+  const ini = chaveData(somaDias(hoje0(), -hoje0().getDay())), fim = chaveData(somaDias(hoje0(), 6 - hoje0().getDay()));
+  const semana = lista.filter(a=>a.data>=ini && a.data<=fim && ["confirmado","concluido"].includes(a.status));
+  const mesK = hojeK().slice(0,7);
+  const mesFeito = lista.filter(a=>a.data.startsWith(mesK) && a.status==="concluido").reduce((s,a)=>s+a.total,0);
+  $("conteudo").innerHTML = `
+    <h2 class="titulo">${saud}!</h2>
+    <p class="sub">${dataLonga(hojeK())}</p>
+    <div class="numeros">
+      <div class="num destaque"><small>Atendimentos hoje</small><b>${hoje.filter(a=>a.status!=="aguardando").length}</b></div>
+      <div class="num ${pend.length?'alerta':''}"><small>Aguardando você</small><b>${pend.length}</b></div>
+      <div class="num"><small>Previsto na semana</small><b>${dinheiro(semana.reduce((s,a)=>s+a.total,0))}</b></div>
+      <div class="num"><small>Recebido no mês</small><b>${dinheiro(mesFeito)}</b></div>
+    </div>
+    ${lista.length ? "" : `<div class="rot">Seu link de agendamento</div>${blocoLink()}`}
+    ${(()=>{ const L = lembretesPendentes(); if (!L.length) return "";
+      return `<div class="rot">Lembretes para enviar agora</div>` + L.map(({a,tipo})=>`
+        <div class="ag"><div class="hr"><b>${a.hora}</b><small>${dataCurta(a.data)}</small></div><div class="meio">
+          <div class="cab"><b>${esc(a.clienteNome)}</b><span class="status-pill">${tipo==="dia" ? "1 dia antes" : "1 hora antes"}</span></div>
+          <p>${esc(a.servicos.join(" + "))} · ${esc(a.proNome)}</p>
+          <div class="acoes"><button class="sim" data-lemb="${a.id}" data-tipo="${tipo}">Enviar lembrete no WhatsApp</button></div></div></div>`).join(""); })()}
+    <div class="rot">Pedidos para aceitar</div>
+    ${pend.length ? pend.map(a=>cartaoAg(a, true)).join("") : `<div class="vazio">Nenhum pedido esperando. Tudo em dia! ✨</div>`}
+    <div class="rot">Hoje <button data-ir="agenda">Ver agenda completa</button></div>
+    ${hoje.filter(a=>a.status!=="aguardando").length ? hoje.filter(a=>a.status!=="aguardando").map(a=>cartaoAg(a)).join("") : `<div class="vazio">Nenhum atendimento confirmado para hoje.</div>`}`;
+}
+document.addEventListener("click", e=>{ const b = e.target.closest("[data-ir]"); if (b){ aba = b.dataset.ir; if (aba==="agenda") diaAg = hojeK(); render(); } });
+
+/* bloco com o link da agenda para divulgar */
+function blocoLink(){
+  return `<div class="bloco"><div class="item" style="display:block"><small style="word-break:break-all;font-size:13px;color:var(--tinta)">${esc(linkAgenda())}</small>
+    <div class="botoes" style="margin:10px 0 4px"><button class="btn" data-copiar>Copiar link</button><button class="btn linha" data-abrir>Abrir</button></div></div></div>`;
+}
+document.addEventListener("click", async e=>{
+  if (e.target.closest("[data-copiar]")){
+    try { await navigator.clipboard.writeText(linkAgenda()); aviso("Link copiado! Cole no Instagram e no WhatsApp"); }
+    catch(_){ aviso("Não deu para copiar. Segure o dedo no link e copie."); }
+  }
+  if (e.target.closest("[data-abrir]")) window.open(linkAgenda(), "_blank");
+});
+
+/* =========================================================
+   ABA: AGENDA (dia a dia, por profissional, bloqueios)
+   ========================================================= */
+function telaAgenda(){
+  if (!diaAg) diaAg = hojeK();
+  const lista = meusAgs();
+  let tira = "";
+  for (let i = -7; i < 45; i++){
+    const d = somaDias(hoje0(), i), k = chaveData(d);
+    const n = lista.filter(a=>a.data===k && ["aguardando","confirmado"].includes(a.status) && (proAg==="todos" || a.pro===proAg)).length;
+    tira += `<button class="dia ${k===diaAg?'ativo':''}" data-dia="${k}"><small>${i===0?'hoje':DIAS[d.getDay()]}</small><b>${d.getDate()}</b><i>${n||""}</i></button>`;
+  }
+  const doDia = lista.filter(a=>a.data===diaAg && (proAg==="todos" || a.pro===proAg)).sort((a,b)=>a.hora.localeCompare(b.hora));
+  const blqs = bloqueios.filter(b=>b.data===diaAg && (proAg==="todos" || b.pro==="todos" || b.pro===proAg));
+  const itens = [...doDia.map(a=>({h:a.hora, html:cartaoAg(a)})),
+    ...blqs.map(b=>({h:b.de, html:`<div class="ag bloq"><div class="hr"><b>${b.de}</b><small>${b.ate}</small></div><div class="meio"><div class="cab"><b>Horário bloqueado</b></div>
+      <p>${b.pro==="todos" ? "Todos os profissionais" : esc((proPorId(b.pro)||{}).nome)}${b.motivo ? " · " + esc(b.motivo) : ""}</p>
+      <div class="acoes"><button data-desbloq="${b.id}">Remover bloqueio</button></div></div></div>`}))].sort((a,b)=>a.h.localeCompare(b.h));
+  const d = deChave(diaAg);
+  const fechado = CFG.diasFechado.includes(d.getDay());
+  $("conteudo").innerHTML = `
+    <h2 class="titulo">Agenda</h2>
+    <p class="sub">${dataLonga(diaAg)}${fechado ? " · estabelecimento fechado" : ""}</p>
+    <div class="dias" id="tiraAg">${tira}</div>
+    <div class="chips">${[{id:"todos",nome:"Todos"}, ...CFG.profissionais.filter(p=>p.ativo!==false)].map(p=>`<button class="chip ${p.id===proAg?'ativo':''}" data-proag="${p.id}">${esc(p.nome)}</button>`).join("")}</div>
+    <div class="botoes"><button class="btn" id="btnNovoAg">+ Agendar cliente</button><button class="btn linha" id="btnBloq">Bloquear horário</button></div>
+    ${itens.length ? itens.map(i=>i.html).join("") : `<div class="vazio">Nenhum agendamento neste dia.</div>`}`;
+  const at = document.querySelector("#tiraAg .ativo"); if (at) $("tiraAg").scrollLeft = at.offsetLeft - 20;
+  $("tiraAg").onclick = e=>{ const b = e.target.closest("[data-dia]"); if (b){ diaAg = b.dataset.dia; telaAgenda(); } };
+  document.querySelector(".chips").onclick = e=>{ const b = e.target.closest("[data-proag]"); if (b){ proAg = b.dataset.proag; telaAgenda(); } };
+  $("btnNovoAg").onclick = ()=> formAgendamento();
+  $("btnBloq").onclick = ()=> formBloqueio();
+  document.querySelectorAll("[data-desbloq]").forEach(b=>b.onclick = ()=>{
+    const id = +b.dataset.desbloq;
+    bloqueios = bloqueios.filter(x=>x.id!==id); telaAgenda();
+    gravar(sb.from("bloqueios").delete().eq("id", id), "Bloqueio removido");
+  });
+}
+function opcoesProf(sel, comTodos){
+  return (comTodos ? `<option value="todos">Todos os profissionais</option>` : "") +
+    CFG.profissionais.filter(p=>p.ativo!==false).map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${esc(p.nome)}</option>`).join("");
+}
+function formBloqueio(){
+  abrirPainel("Bloquear horário", `
+    <p class="sub">Use para folgas, consultas, compromissos. A agenda deixa de oferecer esse período.</p>
+    <div class="campo"><label>Profissional</label><select id="bPro">${opcoesProf(proAg, true)}</select></div>
+    <div class="campo"><label>Dia</label><input id="bData" type="date" value="${diaAg}"></div>
+    <div class="duas"><div class="campo"><label>De</label><input id="bDe" type="time" value="${CFG.abre}" step="1800"></div>
+    <div class="campo"><label>Até</label><input id="bAte" type="time" value="${CFG.fecha}" step="1800"></div></div>
+    <div class="campo"><label>Motivo (só você vê)</label><input id="bMot" placeholder="Ex.: médico, curso..."></div>
+    <button class="btn cheio" id="bSalvar">Bloquear</button>`, ()=>{
+    $("bSalvar").onclick = async ()=>{
+      const de = $("bDe").value, ate = $("bAte").value;
+      if (!$("bData").value || !de || !ate || emMin(ate) <= emMin(de)) return aviso("Confira o dia e os horários");
+      $("bSalvar").disabled = true;
+      const {data, error} = await sb.from("bloqueios").insert({negocio_id:NEG.id, pro:$("bPro").value, data:$("bData").value, de, ate, motivo:$("bMot").value.trim()}).select().single();
+      $("bSalvar").disabled = false;
+      if (error) return aviso("Não salvou: " + erroTxt(error));
+      bloqueios.push(deBloq(data)); diaAg = data.data; fecharPainel(); render(); aviso("Horário bloqueado");
+    };
+  });
+}
+function formAgendamento(){
+  abrirPainel("Agendar cliente", `
+    <p class="sub">Para clientes que marcaram por telefone ou chegaram na hora. Já entra como confirmado.</p>
+    <div class="campo"><label>Cliente</label><input id="nNome" list="listaCli" placeholder="Nome do cliente"><datalist id="listaCli">${todosClientes().map(c=>`<option value="${esc(c.nome)}">`).join("")}</datalist></div>
+    <div class="campo"><label>WhatsApp</label><input id="nZap" type="tel" placeholder="(00) 00000-0000"></div>
+    <div class="campo"><label>Profissional</label><select id="nPro">${opcoesProf(proAg==="todos" ? null : proAg)}</select></div>
+    <div class="campo"><label>Serviço</label><select id="nServ"></select></div>
+    <div class="duas"><div class="campo"><label>Dia</label><input id="nData" type="date" value="${diaAg}"></div>
+    <div class="campo"><label>Horário</label><input id="nHora" type="time" step="1800" value="${CFG.abre}"></div></div>
+    <div class="campo"><label>Pagamento</label><select id="nPag">${PAGAMENTOS.filter(p=>CFG.pagamentos.includes(p.id)).map(p=>`<option>${p.nome}</option>`).join("")}</select></div>
+    <button class="btn cheio" id="nSalvar">Salvar agendamento</button>`, ()=>{
+    const enchServ = ()=>{
+      const p = proPorId($("nPro").value);
+      const servs = CFG.servicos.filter(s=>s.ativo!==false && p.servicos.includes(s.id));
+      const pacs = (CFG.pacotes||[]).filter(k=>k.ativo!==false && k.servicos.every(i=>p.servicos.includes(i)));
+      $("nServ").innerHTML = pacs.map(k=>`<option value="${k.id}">Pacote: ${esc(k.nome)} · ${dinheiro(k.preco)}</option>`).join("") +
+        servs.map(s=>`<option value="${s.id}">${esc(s.nome)} · ${fmtDur(s.min)} · ${dinheiro(s.preco)}</option>`).join("");
+    };
+    enchServ(); $("nPro").onchange = enchServ;
+    $("nZap").oninput = mascaraZap;
+    $("nNome").onchange = ()=>{ const c = todosClientes().find(c=>c.nome===$("nNome").value); if (c) $("nZap").value = c.zap || ""; };
+    $("nSalvar").onclick = async ()=>{
+      const nome = $("nNome").value.trim(), zap = $("nZap").value, id = $("nServ").value;
+      if (!nome) return aviso("Digite o nome do cliente");
+      if (!id || !$("nData").value || !$("nHora").value) return aviso("Escolha serviço, dia e horário");
+      const pk = (CFG.pacotes||[]).find(k=>k.id===id), s = servPorId(id);
+      const dur = pk ? pk.servicos.reduce((t,i)=>t + (servPorId(i)||{min:0}).min, 0) : s.min;
+      $("nSalvar").disabled = true;
+      const {data, error} = await sb.from("agendamentos").insert({negocio_id:NEG.id, pro:$("nPro").value, pro_nome:proPorId($("nPro").value).nome,
+        servicos:[pk ? pk.nome : s.nome], dur: Math.max(dur, 15), total: pk ? pk.preco : s.preco, data:$("nData").value, hora:$("nHora").value.slice(0,5),
+        pagamento:$("nPag").value, obs:"", status:"confirmado", cliente_nome:nome, cliente_zap:zap, origem:"painel"}).select().single();
+      $("nSalvar").disabled = false;
+      if (error) return aviso("Não salvou: " + erroTxt(error));
+      ags.push(deAg(data));
+      if (soNumeros(zap).length >= 10 && !clientes.some(c=>soNumeros(c.zap)===soNumeros(zap))){
+        const r = await sb.from("clientes").insert({negocio_id:NEG.id, nome, zap}).select().single();
+        if (!r.error) clientes.push(deCli(r.data));
+      }
+      diaAg = data.data; fecharPainel(); render(); aviso("Agendamento salvo");
+    };
+  });
+}
+function mascaraZap(e){
+  let v = e.target.value.replace(/\D/g,"").slice(0,11);
+  if (v.length > 6) v = `(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7)}`; else if (v.length > 2) v = `(${v.slice(0,2)}) ${v.slice(2)}`;
+  e.target.value = v;
+}
+
+/* =========================================================
+   ABA: CLIENTES (cartilha / ficha de cada cliente)
+   ========================================================= */
+function todosClientes(){
+  const mapa = {};
+  clientes.forEach(c=>{ const k = soNumeros(c.zap) || c.nome; mapa[k] = {...c, ags:[]}; });
+  meusAgs().forEach(a=>{
+    const k = soNumeros(a.clienteZap) || a.clienteNome; if (!k) return;
+    if (!mapa[k]) mapa[k] = {nome:a.clienteNome, zap:a.clienteZap, ags:[]};
+    mapa[k].ags.push(a);
+  });
+  return Object.entries(mapa).map(([k,c])=>{
+    const feitos = c.ags.filter(a=>a.status==="concluido");
+    const passados = c.ags.filter(a=>ativos(a) && a.data <= hojeK()).sort((a,b)=>b.data.localeCompare(a.data));
+    const futuros = c.ags.filter(a=>["aguardando","confirmado"].includes(a.status) && a.data >= hojeK()).sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
+    return {...c, chave:k, visitas:feitos.length, gasto:feitos.reduce((s,a)=>s+a.total,0), ultima:passados[0], proxima:futuros[0],
+            faltas:c.ags.filter(a=>a.status==="faltou").length};
+  }).sort((a,b)=>(a.nome||"").localeCompare(b.nome||""));
+}
+function telaClientes(){
+  const todos = todosClientes();
+  const t = buscaCli.toLowerCase();
+  const lista = todos.filter(c=>!t || (c.nome||"").toLowerCase().includes(t) || soNumeros(c.zap).includes(soNumeros(t) || "§"));
+  $("conteudo").innerHTML = `
+    <h2 class="titulo">Clientes</h2>
+    <p class="sub">${todos.length} cliente(s) na sua cartilha</p>
+    <div class="busca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="buscaCli" placeholder="Buscar por nome ou WhatsApp" value="${esc(buscaCli)}"></div>
+    <button class="btn cheio linha" id="btnNovoCli" style="margin-bottom:14px">+ Adicionar cliente</button>
+    <div id="listaCli">${lista.length ? lista.map(c=>`
+      <button class="linha" data-cli="${esc(c.chave)}"><span class="bola">${esc((c.nome||"?")[0].toUpperCase())}</span>
+        <span class="txt"><b>${esc(c.nome)}</b><small>${c.visitas} visita(s)${c.ultima ? " · última " + dataCurta(c.ultima.data) : ""}${c.proxima ? " · próxima " + dataCurta(c.proxima.data) : ""}</small></span>
+        <span class="valor">${dinheiro(c.gasto)}</span></button>`).join("") : `<div class="vazio">Nenhum cliente encontrado.</div>`}</div>`;
+  $("buscaCli").oninput = e=>{ buscaCli = e.target.value; const pos = e.target.selectionStart; telaClientes(); $("buscaCli").focus(); $("buscaCli").setSelectionRange(pos,pos); };
+  $("listaCli").onclick = e=>{ const b = e.target.closest("[data-cli]"); if (b) abrirFicha(b.dataset.cli); };
+  $("btnNovoCli").onclick = ()=> abrirPainel("Novo cliente", `
+    <div class="campo"><label>Nome</label><input id="cNome"></div>
+    <div class="campo"><label>WhatsApp</label><input id="cZap" type="tel" placeholder="(00) 00000-0000"></div>
+    <div class="campo"><label>Aniversário</label><input id="cNiver" type="date"></div>
+    <div class="campo"><label>Anotações</label><textarea id="cNotas" rows="3" placeholder="Preferências, alergias, observações..."></textarea></div>
+    <button class="btn cheio" id="cSalvar">Salvar cliente</button>`, ()=>{
+      $("cZap").oninput = mascaraZap;
+      $("cSalvar").onclick = async ()=>{
+        const nome = $("cNome").value.trim(), zap = $("cZap").value;
+        if (!nome || soNumeros(zap).length < 10) return aviso("Preencha nome e WhatsApp");
+        if (clientes.some(c=>soNumeros(c.zap)===soNumeros(zap))) return aviso("Esse WhatsApp já está cadastrado");
+        $("cSalvar").disabled = true;
+        const {data, error} = await sb.from("clientes").insert({negocio_id:NEG.id, nome, zap, niver:$("cNiver").value || null, notas:$("cNotas").value.trim()}).select().single();
+        $("cSalvar").disabled = false;
+        if (error) return aviso("Não salvou: " + erroTxt(error));
+        clientes.push(deCli(data)); fecharPainel(); render(); aviso("Cliente adicionado");
+      };
+    });
+}
+function abrirFicha(chave){
+  const c = todosClientes().find(x=>x.chave===chave); if (!c) return;
+  const hist = c.ags.slice().sort((a,b)=>(b.data+b.hora).localeCompare(a.data+a.hora));
+  const reg = clientes.find(x=>(soNumeros(x.zap) || x.nome) === chave);
+  abrirPainel("Ficha do cliente", `
+    <div class="ficha-topo"><span class="bola">${esc((c.nome||"?")[0].toUpperCase())}</span><div><b>${esc(c.nome)}</b><p class="sub" style="margin:2px 0 0">${esc(c.zap || "sem WhatsApp")}</p></div></div>
+    <div class="mini-num"><div><b>${c.visitas}</b><small>visitas</small></div><div><b>${dinheiro(c.gasto)}</b><small>gasto total</small></div><div><b>${c.faltas}</b><small>faltas</small></div></div>
+    ${c.zap ? `<button class="btn cheio linha" id="fZap" style="margin-top:10px">Chamar no WhatsApp</button>` : ""}
+    <div class="rot">Dados</div>
+    <div class="campo"><label>Aniversário</label><input id="fNiver" type="date" value="${esc(reg?.niver || "")}"></div>
+    <div class="campo"><label>Anotações (só você vê)</label><textarea id="fNotas" rows="3" placeholder="Preferências, alergias, cor favorita...">${esc(reg?.notas || "")}</textarea></div>
+    <button class="btn cheio" id="fSalvar">Salvar ficha</button>
+    <div class="rot">Histórico</div>
+    ${c.proxima ? `<div class="rot" style="margin-top:0;font-size:11px">Próximo horário</div>${cartaoAg(c.proxima, true)}` : ""}
+    <div class="bloco">${hist.length ? hist.map(a=>`<div class="hist"><div><b style="font-size:13.5px">${esc(a.servicos.join(" + "))}</b><br><span>${dataCurta(a.data)} às ${a.hora} · ${esc(a.proNome)}</span></div><div style="text-align:right">${dinheiro(a.total)}<br>${pill(a.status)}</div></div>`).join("") : `<p class="sub" style="padding:12px 0;margin:0">Ainda sem atendimentos.</p>`}</div>`, ()=>{
+    $("pCorpo").dataset.cli = chave;
+    if ($("fZap")) $("fZap").onclick = ()=> window.open(linkZap(c.zap, `Olá, ${c.nome}! Aqui é do ${CFG.nome}.`), "_blank");
+    $("fSalvar").onclick = async ()=>{
+      const niver = $("fNiver").value || null, notas = $("fNotas").value.trim();
+      let r = clientes.find(x=>(soNumeros(x.zap) || x.nome) === chave);
+      $("fSalvar").disabled = true;
+      const res = r ? await sb.from("clientes").update({niver, notas}).eq("id", r.id).select().single()
+                    : await sb.from("clientes").insert({negocio_id:NEG.id, nome:c.nome, zap:c.zap || null, niver, notas}).select().single();
+      $("fSalvar").disabled = false;
+      if (res.error) return aviso("Não salvou: " + erroTxt(res.error));
+      if (r) Object.assign(r, deCli(res.data)); else clientes.push(deCli(res.data));
+      aviso("Ficha salva");
+    };
+  });
+}
+
+/* =========================================================
+   ABA: SERVIÇOS E PACOTES
+   ========================================================= */
+function telaServicos(){
+  let html = `<h2 class="titulo">Serviços</h2><p class="sub">Tudo o que você muda aqui aparece na agenda na hora.</p>
+    <div class="segmento" id="segServ"><button data-s="servicos" class="${abaServ==='servicos'?'ativo':''}">Serviços</button><button data-s="pacotes" class="${abaServ==='pacotes'?'ativo':''}">Pacotes</button></div>`;
+  if (abaServ === "servicos"){
+    const cats = [...new Set(CFG.servicos.map(s=>s.cat))];
+    html += `<button class="btn cheio" id="btnNovoServ">+ Novo serviço</button>` + cats.map(cat=>`<div class="grupo">${esc(cat)}</div>` +
+      CFG.servicos.filter(s=>s.cat===cat).map(s=>`<button class="linha ${s.ativo===false?'inativo':''}" data-serv="${s.id}">
+        <span class="txt"><b>${esc(s.nome)}</b><small>${fmtDur(s.min)} em média · ${CFG.profissionais.filter(p=>p.servicos.includes(s.id)).length} profissional(is)${s.ativo===false?' · pausado':''}</small></span>
+        <span class="valor">${dinheiro(s.preco)}</span></button>`).join("")).join("");
+  } else {
+    const pacs = CFG.pacotes || [];
+    html += `<p class="sub" style="margin-top:-4px">Junte serviços com um preço especial. Ex.: “Pé + mão”, “Corte + barba”.</p>
+      <button class="btn cheio" id="btnNovoPac">+ Criar pacote</button><div style="height:12px"></div>` +
+      (pacs.length ? pacs.map(k=>{
+        const normal = k.servicos.reduce((t,i)=>t + (servPorId(i)||{preco:0}).preco, 0), min = k.servicos.reduce((t,i)=>t + (servPorId(i)||{min:0}).min, 0);
+        return `<button class="linha ${k.ativo===false?'inativo':''}" data-pac="${k.id}"><span class="txt"><b>${esc(k.nome)}</b>
+          <small>${k.servicos.map(i=>esc((servPorId(i)||{nome:"?"}).nome)).join(" + ")} · ${fmtDur(min)}</small></span>
+          <span class="valor">${normal > k.preco ? `<s>${dinheiro(normal)}</s>` : ""}${dinheiro(k.preco)}</span></button>`;
+      }).join("") : `<div class="vazio">Você ainda não criou pacotes.</div>`);
+  }
+  $("conteudo").innerHTML = html;
+  $("segServ").onclick = e=>{ const b = e.target.closest("[data-s]"); if (b){ abaServ = b.dataset.s; telaServicos(); } };
+  if ($("btnNovoServ")) $("btnNovoServ").onclick = ()=> formServico();
+  if ($("btnNovoPac")) $("btnNovoPac").onclick = ()=> formPacote();
+  document.querySelectorAll("[data-serv]").forEach(b=>b.onclick = ()=> formServico(b.dataset.serv));
+  document.querySelectorAll("[data-pac]").forEach(b=>b.onclick = ()=> formPacote(b.dataset.pac));
+}
+function opcoesDur(sel){ let o = ""; for (let m = 15; m <= 300; m += 15) o += `<option value="${m}" ${m===sel?'selected':''}>${fmtDur(m)}</option>`; return o; }
+function marcarLista(itens, marcados, attr){
+  return itens.map(i=>`<button class="marcar ${marcados.includes(i.id)?'on':''}" data-${attr}="${i.id}"><span class="q">${CHECK}</span>${esc(i.nome)}${i.extra ? `<small>${i.extra}</small>` : ""}</button>`).join("");
+}
+function alternarMarca(container, attr, arr){
+  container.onclick = e=>{ const b = e.target.closest(`[data-${attr}]`); if (!b) return; const id = b.dataset[attr];
+    const i = arr.indexOf(id); i >= 0 ? arr.splice(i,1) : arr.push(id); b.classList.toggle("on"); if (container._mudou) container._mudou(); };
+}
+function formServico(id){
+  const s = id ? servPorId(id) : {nome:"", cat:CFG.servicos[0]?.cat || "", min:60, preco:0, ativo:true};
+  const quem = CFG.profissionais.filter(p=>p.servicos.includes(id)).map(p=>p.id);
+  if (!id) quem.push(...CFG.profissionais.map(p=>p.id));
+  abrirPainel(id ? "Editar serviço" : "Novo serviço", `
+    <div class="campo"><label>Nome do serviço</label><input id="sNome" value="${esc(s.nome)}" placeholder="Ex.: Esmaltação em gel"></div>
+    <div class="campo"><label>Categoria</label><input id="sCat" list="cats" value="${esc(s.cat)}" placeholder="Ex.: Mãos"><datalist id="cats">${[...new Set(CFG.servicos.map(x=>x.cat))].map(c=>`<option value="${esc(c)}">`).join("")}</datalist></div>
+    <div class="duas"><div class="campo"><label>Tempo médio</label><select id="sMin">${opcoesDur(s.min)}</select></div>
+    <div class="campo"><label>Valor (R$)</label><input id="sPreco" type="number" inputmode="decimal" min="0" step="0.01" value="${s.preco}"></div></div>
+    <div class="rot" style="margin-top:8px">Quem faz este serviço</div>
+    <div id="sQuem">${marcarLista(CFG.profissionais, quem, "q")}</div>
+    <div class="bloco" style="margin-top:12px"><div class="item"><span>Mostrar na agenda<small>Desligue para pausar sem apagar</small></span><button class="chave ${s.ativo!==false?'on':''}" id="sAtivo"></button></div></div>
+    <button class="btn cheio" id="sSalvar">Salvar</button>
+    ${id ? `<button class="btn cheio perigo" id="sExcluir">Excluir serviço</button>` : ""}`, ()=>{
+    alternarMarca($("sQuem"), "q", quem);
+    $("sAtivo").onclick = e=> e.currentTarget.classList.toggle("on");
+    $("sSalvar").onclick = ()=>{
+      const nome = $("sNome").value.trim(), cat = $("sCat").value.trim() || "Geral", preco = parseFloat($("sPreco").value.replace(",", "."));
+      if (!nome) return aviso("Digite o nome do serviço");
+      if (isNaN(preco) || preco < 0) return aviso("Confira o valor");
+      const novo = {id: id || novoId("s"), nome, cat, min:+$("sMin").value, preco, ativo:$("sAtivo").classList.contains("on")};
+      if (id) Object.assign(servPorId(id), novo); else CFG.servicos.push(novo);
+      CFG.profissionais.forEach(p=>{ const tem = p.servicos.includes(novo.id), quer = quem.includes(p.id);
+        if (quer && !tem) p.servicos.push(novo.id); if (!quer && tem) p.servicos = p.servicos.filter(x=>x!==novo.id); });
+      salvarCfg(); fecharPainel(); render();
+    };
+    if ($("sExcluir")) $("sExcluir").onclick = ()=>{
+      if ($("sExcluir").dataset.ok !== "1"){ $("sExcluir").dataset.ok = "1"; $("sExcluir").textContent = "Toque de novo para confirmar"; return; }
+      CFG.servicos = CFG.servicos.filter(x=>x.id!==id);
+      CFG.profissionais.forEach(p=>p.servicos = p.servicos.filter(x=>x!==id));
+      (CFG.pacotes||[]).forEach(k=>k.servicos = k.servicos.filter(x=>x!==id));
+      salvarCfg("Serviço excluído"); fecharPainel(); render();
+    };
+  });
+}
+function formPacote(id){
+  CFG.pacotes = CFG.pacotes || [];
+  const k = id ? CFG.pacotes.find(x=>x.id===id) : {nome:"", servicos:[], preco:0, ativo:true};
+  const sel = [...k.servicos];
+  abrirPainel(id ? "Editar pacote" : "Novo pacote", `
+    <div class="campo"><label>Nome do pacote</label><input id="kNome" value="${esc(k.nome)}" placeholder="Ex.: Pé + mão"></div>
+    <div class="rot" style="margin-top:8px">Serviços incluídos</div>
+    <div id="kServ">${marcarLista(CFG.servicos.map(s=>({id:s.id, nome:s.nome, extra:dinheiro(s.preco)})), sel, "k")}</div>
+    <div class="resumo-pac" id="kResumo"></div>
+    <div class="campo"><label>Preço do pacote (R$)</label><input id="kPreco" type="number" inputmode="decimal" min="0" step="0.01" value="${k.preco || ""}"></div>
+    <div class="bloco"><div class="item"><span>Mostrar na agenda</span><button class="chave ${k.ativo!==false?'on':''}" id="kAtivo"></button></div></div>
+    <button class="btn cheio" id="kSalvar">Salvar pacote</button>
+    ${id ? `<button class="btn cheio perigo" id="kExcluir">Excluir pacote</button>` : ""}`, ()=>{
+    const resumo = ()=>{
+      const normal = sel.reduce((t,i)=>t + servPorId(i).preco, 0), min = sel.reduce((t,i)=>t + servPorId(i).min, 0);
+      const preco = parseFloat($("kPreco").value) || 0;
+      const quem = CFG.profissionais.filter(p=>sel.length && sel.every(i=>p.servicos.includes(i))).map(p=>p.nome);
+      $("kResumo").innerHTML = sel.length ? `Separado sai <b>${dinheiro(normal)}</b> · duração <b>${fmtDur(min)}</b>` +
+        (preco && preco < normal ? `<br>Cliente economiza <b>${dinheiro(normal - preco)}</b> (${Math.round((1 - preco/normal)*100)}%)` : "") +
+        `<br>Aparece para: <b>${quem.length ? esc(quem.join(", ")) : "ninguém (nenhum profissional faz todos)"}</b>` : "Escolha pelo menos 2 serviços.";
+    };
+    $("kServ")._mudou = resumo; alternarMarca($("kServ"), "k", sel); $("kPreco").oninput = resumo; resumo();
+    $("kAtivo").onclick = e=> e.currentTarget.classList.toggle("on");
+    $("kSalvar").onclick = ()=>{
+      const nome = $("kNome").value.trim(), preco = parseFloat($("kPreco").value);
+      if (!nome) return aviso("Dê um nome ao pacote");
+      if (sel.length < 2) return aviso("Escolha pelo menos 2 serviços");
+      if (isNaN(preco) || preco <= 0) return aviso("Digite o preço do pacote");
+      const novo = {id: id || novoId("pk"), nome, servicos:[...sel], preco, ativo:$("kAtivo").classList.contains("on")};
+      if (id) Object.assign(k, novo); else CFG.pacotes.push(novo);
+      salvarCfg(); fecharPainel(); render();
+    };
+    if ($("kExcluir")) $("kExcluir").onclick = ()=>{
+      if ($("kExcluir").dataset.ok !== "1"){ $("kExcluir").dataset.ok = "1"; $("kExcluir").textContent = "Toque de novo para confirmar"; return; }
+      CFG.pacotes = CFG.pacotes.filter(x=>x.id!==id); salvarCfg("Pacote excluído"); fecharPainel(); render();
+    };
+  });
+}
+
+/* =========================================================
+   ABA: AJUSTES (link, equipe, horários, pagamentos, acesso)
+   ========================================================= */
+function telaAjustes(){
+  const semanaBtns = (arr, attr) => DIAS.map((d,i)=>`<button class="${arr.includes(i)?'on':''}" data-${attr}="${i}">${d}</button>`).join("");
+  $("conteudo").innerHTML = `
+    <h2 class="titulo">Ajustes</h2>
+    <p class="sub">As mudanças são salvas na hora.</p>
+
+    <div class="rot">Seu link de agendamento</div>
+    ${blocoLink()}
+
+    <div class="rot">Profissionais <button id="btnNovoPro">+ Adicionar</button></div>
+    ${CFG.profissionais.map(p=>`<button class="linha ${p.ativo===false?'inativo':''}" data-pro="${p.id}">${capinha(p)}
+      <span class="txt"><b>${esc(p.nome)}</b><small>${esc(p.esp)} · ${p.servicos.length} serviço(s)${p.folga.length ? " · folga " + p.folga.map(i=>DIAS[i]).join(", ") : ""}${p.ativo===false?' · pausado':''}</small></span></button>`).join("")}
+
+    <div class="rot">Estabelecimento</div>
+    <div class="bloco">
+      <div class="item"><span>Nome</span><input id="aNome" value="${esc(CFG.nome)}"></div>
+      <div class="item"><span>Tipo</span><input id="aRot" value="${esc(CFG.rotulo)}"></div>
+      <div class="item" style="display:block"><span>Cor de destaque</span><div class="cores" id="aCores">${CORES.map(c=>`<button style="background:${c}" class="${c===CFG.acento?'on':''}" data-cor="${c}"></button>`).join("")}</div></div>
+    </div>
+
+    <div class="rot">Funcionamento</div>
+    <div class="bloco">
+      <div class="item"><span>Abre às</span><input id="aAbre" type="time" step="1800" value="${CFG.abre}"></div>
+      <div class="item"><span>Fecha às</span><input id="aFecha" type="time" step="1800" value="${CFG.fecha}"></div>
+      <div class="item"><span>Almoço<small>Ninguém agenda nesse intervalo</small></span><span style="display:flex;gap:6px"><input id="aInt1" type="time" step="1800" value="${CFG.intervalo[0]}"><input id="aInt2" type="time" step="1800" value="${CFG.intervalo[1]}"></span></div>
+      <div class="item" style="display:block"><span>Dias fechado</span><div class="semana" id="aFechado">${semanaBtns(CFG.diasFechado, "df")}</div></div>
+    </div>
+
+    <div class="rot">Agendamentos</div>
+    <div class="bloco">
+      <div class="item"><span>Aceitar manualmente<small>${CFG.precisaAceite ? "Cada pedido espera você aceitar" : "Os horários são confirmados na hora"}</small></span><button class="chave ${CFG.precisaAceite?'on':''}" id="aAceite"></button></div>
+    </div>
+
+    <div class="rot">Lembretes por WhatsApp</div>
+    <div class="bloco">
+      <div class="item"><span>1 dia antes<small>Lembrete na véspera do horário</small></span><button class="chave ${cfgLembrete().dia?'on':''}" id="lDia"></button></div>
+      <div class="item"><span>1 hora antes<small>Lembrete perto do horário</small></span><button class="chave ${cfgLembrete().hora?'on':''}" id="lHora"></button></div>
+      <div class="item"><span>Editar mensagens<small>Texto que o cliente recebe</small></span><button class="chip" id="lEditar">Editar</button></div>
+    </div>
+
+    <div class="rot">Formas de pagamento</div>
+    <div class="bloco">${PAGAMENTOS.map(p=>`<div class="item"><span>${p.nome}</span><button class="chave ${CFG.pagamentos.includes(p.id)?'on':''}" data-pg="${p.id}"></button></div>`).join("")}</div>
+
+    <div class="rot">Acesso ao painel</div>
+    <div class="bloco">
+      <div class="item"><span>E-mail</span><small style="font-size:13px;color:var(--tinta)">${esc(USER.email)}</small></div>
+      <div class="item"><span>Nova senha</span><input id="aSenha" type="password" autocomplete="new-password" placeholder="Mínimo 6"></div>
+    </div>
+    <button class="btn cheio" id="aSalvarAcesso">Trocar senha</button>
+    <button class="btn cheio linha" id="aSair">Sair do painel</button>
+    <button class="btn cheio perigo" id="aZerar">Apagar tudo e começar do zero</button>`;
+
+  document.querySelectorAll("[data-pro]").forEach(b=>b.onclick = ()=> formProfissional(b.dataset.pro));
+  $("btnNovoPro").onclick = ()=> formProfissional();
+  const campo = (id, chave) => $(id).onchange = e=>{ const v = e.target.value.trim(); if (!v) return aviso("Não pode ficar vazio"); CFG[chave] = v; salvarCfg(); render(); };
+  campo("aNome","nome"); campo("aRot","rotulo");
+  $("aCores").onclick = e=>{ const b = e.target.closest("[data-cor]"); if (!b) return; CFG.acento = b.dataset.cor; CFG.claro = clarear(b.dataset.cor, .88); salvarCfg(); render(); };
+  const hora = (id, fn) => $(id).onchange = e=>{ if (e.target.value){ fn(e.target.value.slice(0,5)); salvarCfg(); } };
+  hora("aAbre", v=>CFG.abre=v); hora("aFecha", v=>CFG.fecha=v); hora("aInt1", v=>CFG.intervalo[0]=v); hora("aInt2", v=>CFG.intervalo[1]=v);
+  $("aFechado").onclick = e=>{ const b = e.target.closest("[data-df]"); if (!b) return; const i = +b.dataset.df;
+    CFG.diasFechado = CFG.diasFechado.includes(i) ? CFG.diasFechado.filter(x=>x!==i) : [...CFG.diasFechado, i]; b.classList.toggle("on"); salvarCfg(); };
+  $("lDia").onclick = ()=>{ cfgLembrete().dia = !cfgLembrete().dia; salvarCfg(); render(); };
+  $("lHora").onclick = ()=>{ cfgLembrete().hora = !cfgLembrete().hora; salvarCfg(); render(); };
+  $("lEditar").onclick = formLembretes;
+  $("aAceite").onclick = ()=>{ CFG.precisaAceite = !CFG.precisaAceite; salvarCfg(); render(); };
+  document.querySelectorAll("[data-pg]").forEach(b=>b.onclick = ()=>{
+    const id = b.dataset.pg;
+    if (CFG.pagamentos.includes(id) && CFG.pagamentos.length === 1) return aviso("Deixe pelo menos uma forma ligada");
+    CFG.pagamentos = CFG.pagamentos.includes(id) ? CFG.pagamentos.filter(x=>x!==id) : [...CFG.pagamentos, id];
+    b.classList.toggle("on"); salvarCfg();
+  });
+  $("aSalvarAcesso").onclick = async ()=>{
+    const s = $("aSenha").value;
+    if (s.length < 6) return aviso("A senha precisa ter pelo menos 6 caracteres");
+    const {error} = await sb.auth.updateUser({password: s});
+    if (error) return aviso(erroTxt(error));
+    $("aSenha").value = ""; aviso("Senha alterada");
+  };
+  $("aSair").onclick = ()=> sb.auth.signOut();
+  $("aZerar").onclick = async ()=>{
+    const b = $("aZerar");
+    if (b.dataset.ok !== "1"){ b.dataset.ok = "1"; b.textContent = "Tem certeza? Apaga agenda, clientes e horários. Toque de novo"; return; }
+    b.disabled = true;
+    const {error} = await sb.from("negocios").delete().eq("id", NEG.id);
+    if (error){ b.disabled = false; return aviso("Não apagou: " + erroTxt(error)); }
+    if (canal) sb.removeChannel(canal);
+    logado = false; NEG = null; CFG = null; ags = []; clientes = []; bloqueios = [];
+    telaSetup();
+  };
+}
+function formLembretes(){
+  const L = cfgLembrete();
+  const exemplo = {clienteNome:"Maria Souza", servicos:[CFG.servicos[0]?.nome || "Serviço"], pro:CFG.profissionais[0]?.id, proNome:CFG.profissionais[0]?.nome || "", data:chaveData(somaDias(hoje0(),1)), hora:"14:00"};
+  const vars = ["{nome}","{servico}","{profissional}","{data}","{hora}","{estabelecimento}"].map(v=>`<button data-var="${v}">${v}</button>`).join("");
+  abrirPainel("Mensagens de lembrete", `
+    <p class="sub">Toque numa palavra entre chaves para colocá-la no texto. Ela é trocada pelos dados de cada cliente.</p>
+    <div class="rot" style="margin-top:4px">1 dia antes</div>
+    <textarea class="modelo" id="mDia">${esc(L.msgDia)}</textarea>
+    <div class="vars" data-alvo="mDia">${vars}</div>
+    <div class="previa" id="pvDia"></div>
+    <div class="rot">1 hora antes</div>
+    <textarea class="modelo" id="mHora">${esc(L.msgHora)}</textarea>
+    <div class="vars" data-alvo="mHora">${vars}</div>
+    <div class="previa" id="pvHora"></div>
+    <button class="btn cheio" id="mSalvar">Salvar mensagens</button>
+    <button class="btn cheio linha" id="mPadrao">Voltar ao texto original</button>`, ()=>{
+    const previa = ()=>{ $("pvDia").textContent = textoLembrete($("mDia").value, exemplo); $("pvHora").textContent = textoLembrete($("mHora").value, exemplo); };
+    previa(); $("mDia").oninput = $("mHora").oninput = previa;
+    document.querySelectorAll(".vars").forEach(box=>box.onclick = e=>{
+      const b = e.target.closest("[data-var]"); if (!b) return;
+      const ta = $(box.dataset.alvo), i = ta.selectionStart ?? ta.value.length;
+      ta.value = ta.value.slice(0,i) + b.dataset.var + ta.value.slice(ta.selectionEnd ?? i); ta.focus(); previa();
+    });
+    $("mSalvar").onclick = ()=>{ L.msgDia = $("mDia").value.trim() || LEMBRETE_PADRAO.msgDia; L.msgHora = $("mHora").value.trim() || LEMBRETE_PADRAO.msgHora; salvarCfg("Mensagens salvas"); fecharPainel(); };
+    $("mPadrao").onclick = ()=>{ $("mDia").value = LEMBRETE_PADRAO.msgDia; $("mHora").value = LEMBRETE_PADRAO.msgHora; previa(); };
+  });
+}
+function formProfissional(id){
+  const p = id ? proPorId(id) : {nome:"", esp:"", bio:"", foto:"", folga:[], servicos:CFG.servicos.map(s=>s.id), ativo:true, nota:"5,0", aval:0,
+    cor:[clarear(CFG.acento,.15), escurecer(CFG.acento,.35)]};
+  const servs = [...p.servicos], folga = [...p.folga];
+  let foto = p.foto, enviandoFoto = false;
+  abrirPainel(id ? "Editar profissional" : "Novo profissional", `
+    <div class="foto-capa" id="pCapa" style="background:linear-gradient(150deg,${p.cor[0]},${p.cor[1]})">${foto ? `<img src="${esc(foto)}">` : esc(p.nome[0] || "+")}
+      <label><span id="pFotoTxt">${foto ? "Trocar foto de capa" : "Adicionar foto de capa"}</span><input type="file" accept="image/*" id="pFoto"></label></div>
+    <div class="campo"><label>Nome</label><input id="pNome" value="${esc(p.nome)}" placeholder="Como aparece para o cliente"></div>
+    <div class="campo"><label>Especialidade</label><input id="pEsp" value="${esc(p.esp)}" placeholder="Ex.: Nail designer"></div>
+    <div class="campo"><label>Sobre (aparece no carrossel)</label><textarea id="pBio" rows="2" placeholder="Uma frase sobre o trabalho">${esc(p.bio)}</textarea></div>
+    <div class="rot" style="margin-top:8px">Dia(s) de folga</div>
+    <div class="semana" id="pFolga" style="padding-top:0">${DIAS.map((d,i)=>`<button class="${folga.includes(i)?'on':''}" data-fg="${i}">${d}</button>`).join("")}</div>
+    <div class="rot" style="margin-top:8px">Serviços que faz</div>
+    <div id="pServs">${marcarLista(CFG.servicos.map(s=>({id:s.id, nome:s.nome, extra:fmtDur(s.min)})), servs, "ps")}</div>
+    <div class="bloco" style="margin-top:12px"><div class="item"><span>Aparece na agenda<small>Desligue em férias ou afastamento</small></span><button class="chave ${p.ativo!==false?'on':''}" id="pAtivo"></button></div></div>
+    <button class="btn cheio" id="pSalvar">Salvar</button>
+    ${id ? `<button class="btn cheio perigo" id="pExcluir">Excluir profissional</button>` : ""}`, ()=>{
+    alternarMarca($("pServs"), "ps", servs);
+    $("pFolga").onclick = e=>{ const b = e.target.closest("[data-fg]"); if (!b) return; const i = +b.dataset.fg; const j = folga.indexOf(i); j >= 0 ? folga.splice(j,1) : folga.push(i); b.classList.toggle("on"); };
+    $("pAtivo").onclick = e=> e.currentTarget.classList.toggle("on");
+    /* a foto é reduzida no próprio celular e enviada para o armazenamento do Supabase */
+    $("pFoto").onchange = e=>{
+      const arq = e.target.files[0]; if (!arq) return;
+      const leitor = new FileReader();
+      leitor.onload = ()=>{ const img = new Image(); img.onload = ()=>{
+        const larg = Math.min(700, img.width), alt = Math.round(img.height * larg / img.width);
+        const cv = document.createElement("canvas"); cv.width = larg; cv.height = alt; cv.getContext("2d").drawImage(img, 0, 0, larg, alt);
+        cv.toBlob(async blob=>{
+          enviandoFoto = true; $("pFotoTxt").textContent = "Enviando foto...";
+          const caminho = `${USER.id}/${novoId("f")}.jpg`;
+          const {error} = await sb.storage.from("fotos").upload(caminho, blob, {contentType:"image/jpeg"});
+          enviandoFoto = false;
+          if (!$("pCapa")) return;
+          if (error){ $("pFotoTxt").textContent = "Tentar outra foto"; return aviso("A foto não foi enviada: " + erroTxt(error)); }
+          foto = sb.storage.from("fotos").getPublicUrl(caminho).data.publicUrl;
+          $("pCapa").querySelectorAll("img").forEach(x=>x.remove());
+          if ($("pCapa").firstChild && $("pCapa").firstChild.nodeType === 3) $("pCapa").firstChild.textContent = "";
+          $("pCapa").insertAdjacentHTML("afterbegin", `<img src="${esc(foto)}">`);
+          $("pFotoTxt").textContent = "Trocar foto de capa";
+        }, "image/jpeg", .8);
+      }; img.src = leitor.result; };
+      leitor.readAsDataURL(arq);
+    };
+    $("pSalvar").onclick = ()=>{
+      if (enviandoFoto) return aviso("Espere a foto terminar de enviar");
+      const nome = $("pNome").value.trim();
+      if (!nome) return aviso("Digite o nome");
+      if (!servs.length) return aviso("Marque pelo menos um serviço");
+      const novo = {...p, id: id || novoId("p"), nome, esp:$("pEsp").value.trim() || "Profissional", bio:$("pBio").value.trim(), foto, folga:[...folga].sort(), servicos:[...servs], ativo:$("pAtivo").classList.contains("on")};
+      if (id) Object.assign(p, novo); else CFG.profissionais.push(novo);
+      if (!CFG.profissionais.some(x=>x.ativo!==false)) { (id ? p : novo).ativo = true; aviso("Deixe pelo menos um profissional ativo"); }
+      salvarCfg(); fecharPainel(); render();
+    };
+    if ($("pExcluir")) $("pExcluir").onclick = ()=>{
+      if (CFG.profissionais.length === 1) return aviso("A agenda precisa de pelo menos um profissional");
+      if ($("pExcluir").dataset.ok !== "1"){ $("pExcluir").dataset.ok = "1"; $("pExcluir").textContent = "Toque de novo para confirmar"; return; }
+      CFG.profissionais = CFG.profissionais.filter(x=>x.id!==id);
+      if (!CFG.profissionais.some(x=>x.ativo!==false)) CFG.profissionais[0].ativo = true;
+      salvarCfg("Profissional excluído"); fecharPainel(); render();
+    };
+  });
+}
+
+/* ===== aviso ===== */
+let tAviso;
+function aviso(m){ const t = $("toast"); if (!t) return; t.textContent = m; t.classList.add("on"); clearTimeout(tAviso); tAviso = setTimeout(()=>t.classList.remove("on"), 3000); }
+
+/* =========================================================
+   INÍCIO: verifica se já está logado
+   ========================================================= */
+let recuperandoSenha = false;
+if (!sb){
+  $("app").innerHTML = `<div class="entrada"><h1 class="titulo">Sem conexão</h1><p class="sub">Não foi possível carregar o painel. Confira a internet e recarregue a página.</p></div>`;
+} else {
+  sb.auth.onAuthStateChange((evento, sessao)=>{
+    setTimeout(()=>{     // fora do callback, como recomenda o Supabase
+      if (evento === "PASSWORD_RECOVERY"){ recuperandoSenha = true; USER = sessao.user; return telaNovaSenha(); }
+      if (evento === "SIGNED_OUT"){ if (canal) sb.removeChannel(canal); canal = null; USER = null; logado = false; NEG = null; CFG = null; modoEntrada = "entrar"; return telaEntrada(); }
+      if ((evento === "INITIAL_SESSION" || evento === "SIGNED_IN") && !recuperandoSenha){
+        if (!sessao) return telaEntrada();
+        if (USER && USER.id === sessao.user.id) return;   // já está aberto
+        USER = sessao.user; entrarNoPainel();
+      }
+    }, 0);
+  });
+}
+</script>
+</body>
+</html>
