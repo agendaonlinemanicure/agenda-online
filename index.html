@@ -242,6 +242,8 @@
   .toast{position:absolute;left:50%;top:16px;transform:translate(-50%,-30px);background:var(--tinta);color:#fff;font-size:13px;font-weight:600;padding:11px 18px;border-radius:30px;opacity:0;transition:.3s;z-index:90;max-width:90%;width:max-content;text-align:center;pointer-events:none}
   .campo{margin-bottom:12px}
   .campo label{display:block;font-size:12px;font-weight:600;margin-bottom:5px;color:var(--suave)}
+  .capa-loja{height:118px;border-radius:20px;background-size:cover;background-position:center;margin:6px 0 12px;box-shadow:0 10px 24px -16px rgba(29,27,25,.5)}
+  .comprov{width:100%;border-radius:16px;border:1px solid var(--linha);display:block}
   .erro-tela{text-align:center;padding:80px 30px;color:var(--suave);font-size:14.5px;line-height:1.6}
   .erro-tela b{display:block;font-family:var(--serif);font-weight:400;font-size:26px;color:var(--tinta);margin-bottom:8px}
   .toast.on{opacity:1;transform:translate(-50%,0)}
@@ -268,6 +270,7 @@
 
     <!-- 1. PROFISSIONAL -->
     <section class="passo" data-passo="0">
+      <div id="capaLoja"></div>
       <h2 class="titulo">Com quem você<br>quer agendar?</h2>
       <p class="sub">Arraste para o lado para ver todos</p>
       <div class="carrossel" id="carrossel"></div>
@@ -495,12 +498,20 @@ const profs = ()=> N.profissionais.filter(p=>p.ativo !== false);
 const pro = ()=> profs()[proIdx] || profs()[0];
 const aceite = ()=> N.precisaAceite !== false;
 const pagsAtivos = ()=> PAGAMENTOS.filter(p=>!N.pagamentos || N.pagamentos.includes(p.id));
+/* preço e tempo do serviço COM este profissional (cada um pode ter o seu) */
+function precoPro(p, sid){
+  const s = N.servicos.find(x=>x.id===sid) || {min:0, preco:0};
+  const o = p && p.precos && p.precos[sid];
+  const temPreco = o && o.preco !== "" && o.preco != null && !isNaN(+o.preco);
+  return {min: (o && +o.min) || s.min, preco: temPreco ? +o.preco : s.preco};
+}
 function item(id){
-  const s = N.servicos.find(x=>x.id===id); if (s) return s;
+  const s = N.servicos.find(x=>x.id===id);
+  if (s){ const v = precoPro(pro(), id); return {...s, min:v.min, preco:v.preco}; }
   const pk = (N.pacotes||[]).find(x=>x.id===id); if (!pk) return {nome:"?",min:0,preco:0};
   return {id:pk.id, nome:pk.nome, preco:pk.preco, pacote:true, inclui:pk.servicos,
-          min: pk.servicos.reduce((s,i)=>s + (N.servicos.find(x=>x.id===i)||{min:0}).min, 0),
-          normal: pk.servicos.reduce((s,i)=>s + (N.servicos.find(x=>x.id===i)||{preco:0}).preco, 0)};
+          min: pk.servicos.reduce((t,i)=>t + precoPro(pro(), i).min, 0),
+          normal: pk.servicos.reduce((t,i)=>t + precoPro(pro(), i).preco, 0)};
 }
 const duracao = ()=> servSel.reduce((s,id)=>s + item(id).min, 0);
 const total = ()=> servSel.reduce((s,id)=>s + item(id).preco, 0);
@@ -853,11 +864,14 @@ async function confirmar(){
   }
 
   const aguarda = ag.status === "aguardando";
+  window._agAtual = {negocio: N.nome, acento: N.acento, data: ag.data, hora: ag.hora, dur: duracao(), servicos: ag.servicos,
+    proNome: ag.proNome, total: total(), pagamento: PAGAMENTOS.find(p=>p.id===pagSel).nome, clienteNome: nome};
   $("sucesso").innerHTML = `
     <div class="selo"><svg viewBox="0 0 24 24" fill="none" stroke="var(--acento)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
     <h2 class="titulo" id="sucTitulo">${aguarda ? "Pedido enviado!" : "Horário confirmado!"}</h2>
     <p class="sub" style="margin:0;text-transform:none">${esc(ag.servicos.join(" + "))} com ${esc(ag.proNome)}<br>${dataLonga(ag.data)} às ${ag.hora}</p>
     <span id="sucStatus">${statusPill(ag.status)}</span>
+    <div id="sucComprov">${!aguarda && !DEMO() ? `<button class="btn cheio linha" data-comprov="atual" style="margin:0 0 10px">Ver comprovante</button>` : ""}</div>
     <p class="sub" id="sucTexto">${aguarda ? `Assim que ${esc(ag.proNome)} aceitar, esta tela atualiza sozinha.` : "Te esperamos no horário marcado!"}</p>
     ${DEMO() ? `<p class="sub" style="color:var(--acento);font-weight:600">Isto é uma demonstração: nada foi salvo.</p>` : ""}
     <button class="btn cheio" id="btnNovo" style="margin-top:8px">Fazer outro agendamento</button>
@@ -879,6 +893,7 @@ function acompanharStatus(ag){
     if (!a || a.status === "aguardando" || !$("sucStatus")) return;
     clearInterval(timerStatus);
     $("sucStatus").innerHTML = statusPill(a.status);
+    if (a.status === "confirmado") $("sucComprov").innerHTML = `<button class="btn cheio linha" data-comprov="atual" style="margin:0 0 10px">Ver comprovante</button>`;
     if (a.status === "confirmado"){
       $("sucTitulo").textContent = "Horário confirmado!";
       $("sucTexto").textContent = "Te esperamos no horário marcado!";
@@ -900,6 +915,64 @@ document.addEventListener("visibilitychange", ()=>{
 });
 /* "Meus agendamentos" aberto: atualiza a cada 15 s */
 setInterval(()=>{ if (!DEMO() && $("painelConta").classList.contains("on")) carregarMeus(); }, 15000);
+/* =========================================================
+   COMPROVANTE EM IMAGEM (depois que o profissional aceita)
+   d = {negocio, acento, data, hora, dur, servicos[], proNome, total, pagamento, clienteNome}
+   ========================================================= */
+function gerarComprovante(d){
+  const W = 720, H = 1000, cor = /^#[0-9a-f]{6}$/i.test(d.acento || "") ? d.acento : "#1D1B19";
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const c = cv.getContext("2d");
+  c.fillStyle = "#FAF8F5"; c.fillRect(0, 0, W, H);
+  c.fillStyle = cor; c.fillRect(0, 0, W, 210);
+  c.fillStyle = "rgba(255,255,255,.75)"; c.font = "600 20px Manrope, Arial"; c.fillText((d.negocio || "").toUpperCase(), 56, 78);
+  c.fillStyle = "#fff"; c.font = "400 46px 'DM Serif Display', Georgia, serif"; c.fillText("Horário confirmado", 56, 148);
+  const fim = d.dur ? paraHora(emMin(d.hora) + d.dur) : "";
+  const linhas = [
+    ["DIA", dataLonga(d.data)],
+    ["HORÁRIO", d.hora + (fim ? " às " + fim : "")],
+    ["SERVIÇO", (d.servicos || []).join(" + ")],
+    ["PROFISSIONAL", d.proNome || ""],
+    ["VALOR", dinheiro(Number(d.total || 0))],
+    ["PAGAMENTO", (d.pagamento || "") + " · no dia do atendimento"]
+  ];
+  let y = 290;
+  const quebra = (txt, max) => { const out = []; let l = ""; String(txt).split(" ").forEach(p=>{ const t = l ? l + " " + p : p; if (c.measureText(t).width > max && l){ out.push(l); l = p; } else l = t; }); out.push(l); return out; };
+  linhas.forEach(([rot, val], i)=>{
+    c.fillStyle = "#8A847D"; c.font = "700 17px Manrope, Arial"; c.fillText(rot, 56, y);
+    c.fillStyle = "#1D1B19"; c.font = (i === 4 ? "700 34px " : "600 28px ") + "Manrope, Arial";
+    const ls = quebra(val, W - 112).slice(0, 2);
+    ls.forEach((l, j)=> c.fillText(l, 56, y + 40 + j * 34));
+    y += 76 + ls.length * 34;
+    c.strokeStyle = "#ECE7E1"; c.lineWidth = 2; c.beginPath(); c.moveTo(56, y - 30); c.lineTo(W - 56, y - 30); c.stroke();
+  });
+  c.fillStyle = "#8A847D"; c.font = "500 20px Manrope, Arial";
+  if (d.clienteNome) c.fillText("Cliente: " + d.clienteNome, 56, H - 70);
+  c.fillText("Agenda online · MANHUB", 56, H - 38);
+  return cv.toDataURL("image/png");
+}
+function mostrarComprovante(d){
+  const url = gerarComprovante(d);
+  $("contaTitulo").textContent = "Comprovante";
+  $("contaCorpo").innerHTML = `
+    <img class="comprov" src="${url}" alt="Comprovante do agendamento">
+    <a class="btn cheio acento" href="${url}" download="comprovante-agendamento.png" style="display:block;text-align:center;text-decoration:none;margin-top:12px">Salvar imagem no celular</a>
+    ${navigator.canShare ? `<button class="btn cheio linha" id="btnCompart" style="margin-top:10px">Compartilhar</button>` : ""}`;
+  if ($("btnCompart")) $("btnCompart").onclick = async ()=>{
+    try { const blob = await (await fetch(url)).blob(); const f = new File([blob], "comprovante-agendamento.png", {type:"image/png"});
+      if (navigator.canShare({files:[f]})) await navigator.share({files:[f], title:"Comprovante do agendamento"}); else aviso("Use o botão Salvar imagem");
+    } catch(e){}
+  };
+  $("painelConta").classList.add("on"); $("fundo").classList.add("on");
+}
+let ultimosMeus = [];
+document.addEventListener("click", e=>{
+  const b = e.target.closest("[data-comprov]"); if (!b) return;
+  if (b.dataset.comprov === "atual" && window._agAtual) return mostrarComprovante(window._agAtual);
+  const a = ultimosMeus.find(x=>x.token === b.dataset.comprov); if (!a) return;
+  mostrarComprovante({...a, clienteNome: a.clienteNome || (eu && eu.nome)});
+});
+
 function statusPill(s){
   if (s === "confirmado") return '<span class="status-pill ok">Confirmado</span>';
   if (s === "concluido") return '<span class="status-pill ok">Concluído</span>';
@@ -947,13 +1020,15 @@ async function carregarMeus(){
   if (!$("listaMeus") || $("listaMeus").querySelector('[data-ok="1"]')) return;   // não atrapalha quem está cancelando
   if (error){ $("listaMeus").innerHTML = `<p class="sub">Não foi possível carregar agora. Tente de novo.</p>`; return; }
   const meus = (data || []).sort((a,b)=>(b.data+b.hora).localeCompare(a.data+a.hora));
+  ultimosMeus = meus;
   /* agendamentos que o estabelecimento já apagou somem da lista deste aparelho */
   const existem = new Set(meus.map(a=>a.token));
   if (existem.size !== tk.length) guardar("tokens", tk.filter(t=>existem.has(t.token)));
   $("listaMeus").innerHTML = meus.length ? meus.map(a=>`
     <div class="ag"><header><div><b>${esc((a.servicos||[]).join(" + "))}</b>
       <p>${esc(a.proNome)} · ${esc(a.negocio)}<br>${dataLonga(a.data)} às ${a.hora}<br>${esc(a.pagamento)} · ${dinheiro(Number(a.total))}</p></div>${statusPill(a.status)}</header>
-      <div class="acoes">${["aguardando","confirmado"].includes(a.status) ? `<button data-cancelar="${a.id}" data-token="${a.token}">Cancelar</button>`
+      <div class="acoes">${["confirmado","concluido"].includes(a.status) ? `<button data-comprov="${a.token}">Comprovante</button>` : ""}
+        ${["aguardando","confirmado"].includes(a.status) ? `<button data-cancelar="${a.id}" data-token="${a.token}">Cancelar</button>`
         : `<button data-remover="${a.token}">Remover da lista</button>`}</div>
     </div>`).join("") : `<p class="sub">Você ainda não tem agendamentos neste aparelho.</p>`;
 }
@@ -992,6 +1067,7 @@ function aplicar(){
   document.documentElement.style.setProperty("--acento", N.acento);
   document.documentElement.style.setProperty("--acento-claro", N.claro);
   $("nomeNegocio").textContent = N.nome; $("nichoRotulo").textContent = N.rotulo;
+  $("capaLoja").innerHTML = N.capa ? `<div class="capa-loja" style="background-image:url('${esc(N.capa)}')"></div>` : "";
   document.title = `${N.nome} · Agenda online`;
   montarCarrossel(); irPasso(0);
 }
@@ -1064,6 +1140,8 @@ async function iniciar(){
   const {data, error} = await sb.rpc("agenda_publica", {p_slug: SLUG});
   if (error) return telaErro("Sem conexão", "Não foi possível carregar a agenda. Confira sua internet e recarregue a página.");
   if (!data || !(data.config.profissionais || []).some(p=>p.ativo !== false)) return telaErro("Agenda não encontrada", "Confira se o link está certo ou fale com o estabelecimento.");
+  if (data.config.online === false){ $("nomeNegocio").textContent = data.config.nome; $("nichoRotulo").textContent = data.config.rotulo || "";
+    return telaErro("Agendamento pausado", "No momento o estabelecimento pausou os agendamentos online. Tente mais tarde ou fale com o estabelecimento. Seus agendamentos continuam no ícone de perfil, lá em cima."); }
   if (data.liberada === false){ $("nomeNegocio").textContent = data.config.nome; return telaErro("Agenda indisponível", "No momento esta agenda não está recebendo agendamentos. Fale com o estabelecimento."); }
   CFG = data.config; N = CFG; nichoId = CFG.nicho;
   guardar("ultimaLoja", SLUG);

@@ -212,6 +212,20 @@
   .hist:last-child{border-bottom:0}
   .hist span{color:var(--suave)}
 
+  .online-pill{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--linha);background:var(--cartao);border-radius:20px;padding:8px 14px;font-size:12.5px;font-weight:700;margin:-6px 0 14px}
+  .online-pill i{width:9px;height:9px;border-radius:50%;background:#2FBF4A;box-shadow:0 0 0 3px rgba(47,191,74,.18)}
+  .online-pill.off i{background:#D93A3A;box-shadow:0 0 0 3px rgba(217,58,58,.18)}
+  .online-pill.off{border-color:#E8CACA;color:#A33}
+  .barra{height:7px;border-radius:4px;background:var(--linha);overflow:hidden;margin-top:6px}
+  .barra span{display:block;height:100%;background:var(--acento);border-radius:4px}
+  .capa-prev{height:110px;border-radius:14px;background:var(--fundo) center/cover;border:1px dashed var(--linha);display:grid;place-items:center;font-size:12.5px;color:var(--suave);margin:8px 0}
+  .svc-pro{margin-bottom:7px}
+  .svc-pro .marcar{margin-bottom:0}
+  .svc-campos{display:none;grid-template-columns:1fr 1fr;gap:8px;padding:8px 4px 2px}
+  .svc-pro.on .svc-campos{display:grid}
+  .svc-campos input{padding:9px 11px;font-size:13px}
+  .svc-campos label{font-size:11px;color:var(--suave);font-weight:600;display:block;margin-bottom:3px}
+  .comprov{width:100%;border-radius:16px;border:1px solid var(--linha);display:block}
   .toast{position:absolute;left:50%;top:16px;transform:translate(-50%,-30px);background:var(--tinta);color:#fff;font-size:13px;font-weight:600;padding:11px 18px;border-radius:30px;opacity:0;transition:.3s;z-index:90;white-space:nowrap;pointer-events:none}
   .toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
@@ -478,6 +492,13 @@ function aplicarCores(){
   document.title = `Painel · ${CFG.nome}`;
 }
 const proPorId = id => CFG.profissionais.find(p=>p.id===id);
+/* preço e tempo do serviço com este profissional (cada um pode ter o seu) */
+function precoPro(p, sid){
+  const s = CFG.servicos.find(x=>x.id===sid) || {min:0, preco:0};
+  const o = p && p.precos && p.precos[sid];
+  const temPreco = o && o.preco !== "" && o.preco != null && !isNaN(+o.preco);
+  return {min: (o && +o.min) || s.min, preco: temPreco ? +o.preco : s.preco};
+}
 const servPorId = id => CFG.servicos.find(s=>s.id===id);
 const TONS = [[.15,.35],[.32,.22],[.05,.48],[.24,.4]];
 function coresPro(p){
@@ -726,7 +747,7 @@ function cartaoAg(a, mostrarData){
       <div class="cab"><b>${esc(a.clienteNome || "Cliente")}</b>${pill(a.status)}</div>
       <p>${esc(a.servicos.join(" + "))}<br>${p ? esc(p.nome) + " · " : ""}${dinheiro(a.total)} · ${esc(a.pagamento)}${a.obs ? `<br><i>“${esc(a.obs)}”</i>` : ""}
         ${a.status==="confirmado" ? `<br><span class="lemb">${a.lembretes===false ? "Cliente não quer lembretes" : `Lembretes: 1 dia ${a.lembrete24?"✓":"·"} &nbsp; 1 hora ${a.lembrete1h?"✓":"·"}`}</span>` : ""}</p>
-      <div class="acoes">${acoes}${a.clienteZap ? `<button class="zap" data-zap="${a.id}">WhatsApp</button>` : ""}<button data-excluir-ag="${a.id}" style="color:#A33">Excluir</button></div>
+      <div class="acoes">${acoes}${["confirmado","concluido"].includes(a.status) ? `<button data-comprov="${a.id}">Comprovante</button>` : ""}${a.clienteZap ? `<button class="zap" data-zap="${a.id}">WhatsApp</button>` : ""}<button data-excluir-ag="${a.id}" style="color:#A33">Excluir</button></div>
     </div></div>`;
 }
 document.addEventListener("click", e=>{
@@ -781,7 +802,9 @@ function telaInicio(){
   $("conteudo").innerHTML = `
     <h2 class="titulo">${saud}!</h2>
     <p class="sub">${dataLonga(hojeK())}</p>
+    <button class="online-pill ${CFG.online === false ? "off" : ""}" data-online><i></i>Agendamento online: ${CFG.online === false ? "OFF (pausado)" : "ON"}</button>
     ${avisoAssinatura()}
+    <div class="rot" style="margin-top:4px">Resumo <button data-relatorio>Ver relatórios</button></div>
     <div class="numeros">
       <div class="num destaque"><small>Atendimentos hoje</small><b>${hoje.filter(a=>a.status!=="aguardando").length}</b></div>
       <div class="num ${pend.length?'alerta':''}"><small>Aguardando você</small><b>${pend.length}</b></div>
@@ -973,7 +996,7 @@ function formAgendamento(){
       const servs = CFG.servicos.filter(s=>s.ativo!==false && p.servicos.includes(s.id));
       const pacs = (CFG.pacotes||[]).filter(k=>k.ativo!==false && k.servicos.every(i=>p.servicos.includes(i)));
       $("nServ").innerHTML = pacs.map(k=>`<option value="${k.id}">Pacote: ${esc(k.nome)} · ${dinheiro(k.preco)}</option>`).join("") +
-        servs.map(s=>`<option value="${s.id}">${esc(s.nome)} · ${fmtDur(s.min)} · ${dinheiro(s.preco)}</option>`).join("");
+        servs.map(s=>{ const v = precoPro(p, s.id); return `<option value="${s.id}">${esc(s.nome)} · ${fmtDur(v.min)} · ${dinheiro(v.preco)}</option>`; }).join("");
     };
     enchServ(); $("nPro").onchange = enchServ;
     $("nZap").oninput = mascaraZap;
@@ -982,11 +1005,11 @@ function formAgendamento(){
       const nome = $("nNome").value.trim(), zap = $("nZap").value, id = $("nServ").value;
       if (!nome) return aviso("Digite o nome do cliente");
       if (!id || !$("nData").value || !$("nHora").value) return aviso("Escolha serviço, dia e horário");
-      const pk = (CFG.pacotes||[]).find(k=>k.id===id), s = servPorId(id);
-      const dur = pk ? pk.servicos.reduce((t,i)=>t + (servPorId(i)||{min:0}).min, 0) : s.min;
+      const pk = (CFG.pacotes||[]).find(k=>k.id===id), s = servPorId(id), pp = proPorId($("nPro").value);
+      const dur = pk ? pk.servicos.reduce((t,i)=>t + precoPro(pp, i).min, 0) : precoPro(pp, id).min;
       $("nSalvar").disabled = true;
       const {data, error} = await sb.from("agendamentos").insert({negocio_id:NEG.id, pro:$("nPro").value, pro_nome:proPorId($("nPro").value).nome,
-        servicos:[pk ? pk.nome : s.nome], dur: Math.max(dur, 15), total: pk ? pk.preco : s.preco, data:$("nData").value, hora:$("nHora").value.slice(0,5),
+        servicos:[pk ? pk.nome : s.nome], dur: Math.max(dur, 15), total: pk ? pk.preco : precoPro(pp, id).preco, data:$("nData").value, hora:$("nHora").value.slice(0,5),
         pagamento:$("nPag").value, obs:"", status:"confirmado", cliente_nome:nome, cliente_zap:zap, origem:"painel"}).select().single();
       $("nSalvar").disabled = false;
       if (error) return aviso("Não salvou: " + erroTxt(error));
@@ -1240,6 +1263,10 @@ function telaAjustes(){
     <div class="bloco">
       <div class="item"><span>Nome</span><input id="aNome" value="${esc(CFG.nome)}"></div>
       <div class="item"><span>Tipo</span><input id="aRot" value="${esc(CFG.rotulo)}"></div>
+      <div class="item" style="display:block"><span>Foto de capa<small>Aparece no topo da agenda do cliente</small></span>
+        <div class="capa-prev" id="aCapaPrev" style="${CFG.capa ? `background-image:url('${esc(CFG.capa)}');border-style:solid` : ""}">${CFG.capa ? "" : "Sem foto de capa"}</div>
+        <div class="botoes" style="margin-bottom:6px"><label class="btn" style="text-align:center;cursor:pointer"><span id="aCapaTxt">${CFG.capa ? "Trocar foto" : "Adicionar foto"}</span><input type="file" accept="image/*" id="aCapa" style="display:none"></label>
+          ${CFG.capa ? `<button class="btn linha" id="aCapaTira">Remover</button>` : ""}</div></div>
       <div class="item" style="display:block"><span>Cor de destaque<small>Muda os botões, os destaques e as capas dos profissionais, no painel e na agenda do cliente</small></span>
         <div class="cores" id="aCores">${CORES.map(c=>`<button style="background:${c}" class="${c===CFG.acento.toUpperCase()?'on':''}" data-cor="${c}"></button>`).join("")}</div>
         <label class="escolher-cor ${CORES.includes(CFG.acento.toUpperCase()) ? "" : "on"}"><span class="amostra" ${CORES.includes(CFG.acento.toUpperCase()) ? "" : `style="background:${CFG.acento}"`}></span>
@@ -1296,6 +1323,10 @@ function telaAjustes(){
   $("btnNovoPro").onclick = ()=> formProfissional();
   const campo = (id, chave) => $(id).onchange = e=>{ const v = e.target.value.trim(); if (!v) return aviso("Não pode ficar vazio"); CFG[chave] = v; salvarCfg(); render(); };
   campo("aNome","nome"); campo("aRot","rotulo");
+  $("aCapa").onchange = e=>{ const arq = e.target.files[0]; if (!arq) return; $("aCapaTxt").textContent = "Enviando...";
+    enviarFoto(arq, 1200, async url=>{ if (!url){ $("aCapaTxt").textContent = "Tentar outra foto"; return; }
+      const antiga = CFG.capa; CFG.capa = url; if (await salvarCfg("Foto de capa salva")) apagarFotos([antiga]); render(); }); };
+  if ($("aCapaTira")) $("aCapaTira").onclick = async ()=>{ const antiga = CFG.capa; delete CFG.capa; if (await salvarCfg("Foto de capa removida")) apagarFotos([antiga]); render(); };
   $("aCores").onclick = e=>{ const b = e.target.closest("[data-cor]"); if (b) mudarCor(b.dataset.cor, true); };
   /* escala de cores: mostra na hora enquanto arrasta, salva quando solta */
   $("aCorLivre").oninput = e=> mudarCor(e.target.value, false);
@@ -1551,6 +1582,97 @@ async function cancelarAssinatura(b){
   aviso(ASS && ASS.pago_ate ? `Assinatura cancelada. A agenda funciona até ${dataCurta(ASS.pago_ate)}.` : "Assinatura cancelada");
 }
 
+/* ===== agendamento online ON/OFF ===== */
+document.addEventListener("click", async e=>{
+  if (!e.target.closest("[data-online]")) return;
+  const ligar = CFG.online === false;
+  CFG.online = ligar; render();
+  if (await salvarCfg(ligar ? "Agendamento online ligado" : "Agendamento online pausado · os clientes verão um aviso")) return;
+});
+
+/* ===== enviar foto (reduz no aparelho e manda para o armazenamento) ===== */
+function enviarFoto(arq, largMax, pronto){
+  const leitor = new FileReader();
+  leitor.onload = ()=>{ const img = new Image(); img.onload = ()=>{
+    const larg = Math.min(largMax, img.width), alt = Math.round(img.height * larg / img.width);
+    const cv = document.createElement("canvas"); cv.width = larg; cv.height = alt; cv.getContext("2d").drawImage(img, 0, 0, larg, alt);
+    cv.toBlob(async blob=>{
+      const caminho = `${USER.id}/${novoId("f")}.jpg`;
+      const {error} = await sb.storage.from("fotos").upload(caminho, blob, {contentType:"image/jpeg"});
+      if (error){ aviso("A foto não foi enviada: " + erroTxt(error)); return pronto(null); }
+      pronto(sb.storage.from("fotos").getPublicUrl(caminho).data.publicUrl);
+    }, "image/jpeg", .82);
+  }; img.src = leitor.result; };
+  leitor.readAsDataURL(arq);
+}
+
+/* ===== relatórios (dia, semana, mês) ===== */
+let periodoRel = "mes";
+document.addEventListener("click", e=>{ if (e.target.closest("[data-relatorio]")) abrirRelatorios(); });
+function abrirRelatorios(){
+  const h = hoje0(), hk = hojeK();
+  const faixa = {dia:[hk, hk], semana:[chaveData(somaDias(h, -h.getDay())), chaveData(somaDias(h, 6 - h.getDay()))],
+    mes:[hk.slice(0,7) + "-01", hk.slice(0,7) + "-31"]}[periodoRel];
+  const lista = ags.filter(a=>a.data >= faixa[0] && a.data <= faixa[1]);
+  const feitos = lista.filter(a=>a.status==="concluido"), marcados = lista.filter(a=>["confirmado","concluido"].includes(a.status));
+  const fat = feitos.reduce((t,a)=>t+a.total,0), prev = marcados.reduce((t,a)=>t+a.total,0);
+  const faltas = lista.filter(a=>a.status==="faltou").length, canc = lista.filter(a=>["cancelado","recusado"].includes(a.status)).length;
+  const porPro = CFG.profissionais.map(p=>{ const f = feitos.filter(a=>a.pro===p.id); return {nome:p.nome, n:f.length, v:f.reduce((t,a)=>t+a.total,0)}; })
+    .filter(x=>x.n || CFG.profissionais.length <= 5).sort((a,b)=>b.v-a.v);
+  const maior = Math.max(1, ...porPro.map(x=>x.v));
+  abrirPainel("Relatórios", `
+    <div class="segmento" id="relPer">${[["dia","Hoje"],["semana","Semana"],["mes","Mês"]].map(([k,t])=>`<button data-p="${k}" class="${k===periodoRel?'ativo':''}">${t}</button>`).join("")}</div>
+    <div class="numeros">
+      <div class="num destaque"><small>Faturamento (concluídos)</small><b>${dinheiro(fat)}</b></div>
+      <div class="num"><small>Atendimentos concluídos</small><b>${feitos.length}</b></div>
+      <div class="num"><small>Ticket médio</small><b>${dinheiro(feitos.length ? fat/feitos.length : 0)}</b></div>
+      <div class="num"><small>Previsto (marcados)</small><b>${dinheiro(prev)}</b></div>
+    </div>
+    <p class="sub" style="margin:10px 2px 0;font-size:12.5px">Faltas: <b>${faltas}</b> · Cancelados/recusados: <b>${canc}</b></p>
+    <div class="rot">Por profissional (concluídos)</div>
+    <div class="bloco">${porPro.length ? porPro.map(x=>`<div class="item" style="display:block"><span style="display:flex;justify-content:space-between"><b style="font-weight:600">${esc(x.nome)}</b><small style="display:inline;font-size:12.5px;color:var(--tinta)">${x.n} atend. · ${dinheiro(x.v)}</small></span>
+      <div class="barra"><span style="width:${Math.round(x.v/maior*100)}%"></span></div></div>`).join("") : `<p class="sub" style="padding:12px 0;margin:0">Nenhum atendimento concluído no período.</p>`}</div>`, ()=>{
+    $("relPer").onclick = e=>{ const b = e.target.closest("[data-p]"); if (!b) return; periodoRel = b.dataset.p; abrirRelatorios(); };
+  });
+}
+
+/* ===== comprovante em imagem ===== */
+function gerarComprovante(d){
+  const W = 720, H = 1000, cor = /^#[0-9a-f]{6}$/i.test(d.acento || "") ? d.acento : "#1D1B19";
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const c = cv.getContext("2d");
+  c.fillStyle = "#FAF8F5"; c.fillRect(0, 0, W, H);
+  c.fillStyle = cor; c.fillRect(0, 0, W, 210);
+  c.fillStyle = "rgba(255,255,255,.75)"; c.font = "600 20px Manrope, Arial"; c.fillText((d.negocio || "").toUpperCase(), 56, 78);
+  c.fillStyle = "#fff"; c.font = "400 46px 'DM Serif Display', Georgia, serif"; c.fillText("Horário confirmado", 56, 148);
+  const fim = d.dur ? paraHora(emMin(d.hora) + d.dur) : "";
+  const linhas = [["DIA", dataLonga(d.data)], ["HORÁRIO", d.hora + (fim ? " às " + fim : "")], ["SERVIÇO", (d.servicos || []).join(" + ")],
+    ["PROFISSIONAL", d.proNome || ""], ["VALOR", dinheiro(Number(d.total || 0))], ["PAGAMENTO", (d.pagamento || "") + " · no dia do atendimento"]];
+  let y = 290;
+  const quebra = (txt, max) => { const out = []; let l = ""; String(txt).split(" ").forEach(p=>{ const t = l ? l + " " + p : p; if (c.measureText(t).width > max && l){ out.push(l); l = p; } else l = t; }); out.push(l); return out; };
+  linhas.forEach(([rot, val], i)=>{
+    c.fillStyle = "#8A847D"; c.font = "700 17px Manrope, Arial"; c.fillText(rot, 56, y);
+    c.fillStyle = "#1D1B19"; c.font = (i === 4 ? "700 34px " : "600 28px ") + "Manrope, Arial";
+    const ls = quebra(val, W - 112).slice(0, 2);
+    ls.forEach((l, j)=> c.fillText(l, 56, y + 40 + j * 34));
+    y += 76 + ls.length * 34;
+    c.strokeStyle = "#ECE7E1"; c.lineWidth = 2; c.beginPath(); c.moveTo(56, y - 30); c.lineTo(W - 56, y - 30); c.stroke();
+  });
+  c.fillStyle = "#8A847D"; c.font = "500 20px Manrope, Arial";
+  if (d.clienteNome) c.fillText("Cliente: " + d.clienteNome, 56, H - 70);
+  c.fillText("Agenda online · MANHUB", 56, H - 38);
+  return cv.toDataURL("image/png");
+}
+document.addEventListener("click", e=>{
+  const b = e.target.closest("[data-comprov]"); if (!b) return;
+  const a = ags.find(x=>x.id === +b.dataset.comprov); if (!a) return;
+  const url = gerarComprovante({negocio: CFG.nome, acento: CFG.acento, data: a.data, hora: a.hora, dur: a.dur, servicos: a.servicos,
+    proNome: a.proNome, total: a.total, pagamento: a.pagamento, clienteNome: a.clienteNome});
+  abrirPainel("Comprovante", `<img class="comprov" src="${url}" alt="Comprovante">
+    <a class="btn cheio acento" href="${url}" download="comprovante-${a.data}-${a.hora.replace(":","h")}.png" style="display:block;text-align:center;text-decoration:none;margin-top:12px">Baixar imagem</a>
+    <p class="sub" style="font-size:12px;margin-top:8px">Baixe e envie a imagem para o cliente pelo WhatsApp. O cliente também consegue ver o comprovante em "Meus agendamentos".</p>`);
+});
+
 /* ===== cor de destaque ===== */
 function luminancia(hex){ const n = parseInt(hex.slice(1),16); return (0.299*(n>>16) + 0.587*(n>>8&255) + 0.114*(n&255)) / 255; }
 function previaCor(){
@@ -1617,11 +1739,17 @@ function formProfissional(id){
     <div class="rot" style="margin-top:8px">Dia(s) de folga</div>
     <div class="semana" id="pFolga" style="padding-top:0">${DIAS.map((d,i)=>`<button class="${folga.includes(i)?'on':''}" data-fg="${i}">${d}</button>`).join("")}</div>
     <div class="rot" style="margin-top:8px">Serviços que faz</div>
-    <div id="pServs">${marcarLista(CFG.servicos.map(s=>({id:s.id, nome:s.nome, extra:fmtDur(s.min)})), servs, "ps")}</div>
+    <p class="sub" style="font-size:12px;margin:-4px 0 8px">Marque os serviços. Se o preço ou o tempo dela(e) for diferente do padrão, preencha ao lado; vazio usa o padrão.</p>
+    <div id="pServs">${CFG.servicos.map(sv=>{ const o = (p.precos||{})[sv.id] || {}; return `<div class="svc-pro ${servs.includes(sv.id)?'on':''}" data-sid="${sv.id}">
+      <button class="marcar ${servs.includes(sv.id)?'on':''}" data-ps="${sv.id}"><span class="q">${CHECK}</span>${esc(sv.nome)}<small>${dinheiro(sv.preco)} · ${fmtDur(sv.min)}</small></button>
+      <div class="svc-campos"><div><label>Preço desta pessoa (R$)</label><input type="number" inputmode="decimal" min="0" step="0.01" data-pp="${sv.id}" placeholder="${sv.preco}" value="${o.preco ?? ""}"></div>
+        <div><label>Tempo (min)</label><input type="number" inputmode="numeric" min="5" step="5" data-pm="${sv.id}" placeholder="${sv.min}" value="${o.min ?? ""}"></div></div></div>`; }).join("")}</div>
     <div class="bloco" style="margin-top:12px"><div class="item"><span>Aparece na agenda<small>Desligue em férias ou afastamento</small></span><button class="chave ${p.ativo!==false?'on':''}" id="pAtivo"></button></div></div>
     <button class="btn cheio" id="pSalvar">Salvar</button>
     ${id ? `<button class="btn cheio perigo" id="pExcluir">Excluir profissional</button>` : ""}`, ()=>{
-    alternarMarca($("pServs"), "ps", servs);
+    $("pServs").onclick = e=>{ const b = e.target.closest("[data-ps]"); if (!b) return; const id = b.dataset.ps;
+      const i = servs.indexOf(id); i >= 0 ? servs.splice(i,1) : servs.push(id);
+      b.classList.toggle("on"); b.closest(".svc-pro").classList.toggle("on"); };
     /* fechou sem salvar: apaga as fotos que foram enviadas à toa */
     $("painel")._aoFechar = ()=>{ if (!salvo) apagarFotos(enviadasAgora); };
     $("pTiraFoto").onclick = ()=>{
@@ -1660,7 +1788,11 @@ function formProfissional(id){
       const nome = $("pNome").value.trim();
       if (!nome) return aviso("Digite o nome");
       if (!servs.length) return aviso("Marque pelo menos um serviço");
-      const novo = {...p, id: id || novoId("p"), nome, esp:$("pEsp").value.trim() || "Profissional", bio:$("pBio").value.trim(), foto, folga:[...folga].sort(), servicos:[...servs], ativo:$("pAtivo").classList.contains("on")};
+      const precos = {};
+      servs.forEach(sid=>{ const vp = ($(`pServs`).querySelector(`[data-pp="${sid}"]`)||{}).value, vm = ($(`pServs`).querySelector(`[data-pm="${sid}"]`)||{}).value;
+        const o = {}; if (vp !== "" && vp != null && !isNaN(+vp)) o.preco = +vp; if (+vm > 0) o.min = Math.round(+vm);
+        if (Object.keys(o).length) precos[sid] = o; });
+      const novo = {...p, id: id || novoId("p"), nome, esp:$("pEsp").value.trim() || "Profissional", bio:$("pBio").value.trim(), foto, folga:[...folga].sort(), servicos:[...servs], precos, ativo:$("pAtivo").classList.contains("on")};
       const depois = (id ? CFG.profissionais.map(x=>x.id===id ? novo : x) : [...CFG.profissionais, novo]).filter(x=>x.ativo!==false).length;
       if (novo.ativo && depois > limitePros()) return avisoLimite(depois);
       apagarFotos([p.foto, ...enviadasAgora].filter(u=>u && u !== foto));   // fotos que deixaram de ser usadas
