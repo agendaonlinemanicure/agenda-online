@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" href="icones/painel-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
   :root{
     --fundo:#FAF8F5; --tinta:#1D1B19; --suave:#8A847D; --linha:#ECE7E1; --cartao:#FFFFFF;
@@ -228,6 +228,58 @@
   .comprov{width:100%;border-radius:16px;border:1px solid var(--linha);display:block}
   .toast{position:absolute;left:50%;top:16px;transform:translate(-50%,-30px);background:var(--tinta);color:#fff;font-size:13px;font-weight:600;padding:11px 18px;border-radius:30px;opacity:0;transition:.3s;z-index:90;white-space:nowrap;pointer-events:none}
   .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  /* ================= VISUAL ATELIER (preto e branco, menu lateral) ================= */
+  body.atelier{--fundo:#FFFFFF;--tinta:#111111;--suave:#737373;--linha:#EAEAEA;--cartao:#FFFFFF;--acento:#111111;--acento-claro:#F4F4F5;
+    --serif:'Plus Jakarta Sans',Arial,sans-serif;--sans:'Plus Jakarta Sans','Inter',Arial,sans-serif;background:#F4F4F5;letter-spacing:-.01em}
+  @media(min-width:760px){body.atelier .app{border-left:1px solid #E4E4E7;border-right:1px solid #E4E4E7}}
+  body.atelier .titulo,body.atelier .marca h1,body.atelier .painel .cab h3{font-weight:300;letter-spacing:-.02em}
+  body.atelier .titulo{font-size:25px}
+  body.atelier .num b,body.atelier .ag .cab b,body.atelier .ag .hr b,body.atelier .linha b,body.atelier .dia b{font-weight:500}
+  body.atelier .rot,body.atelier .grupo{font-weight:500;letter-spacing:.12em;font-size:11px}
+  body.atelier .btn,body.atelier .btn.linha{border-radius:30px;font-weight:500;font-size:13px}
+  body.atelier .ag,body.atelier .linha,body.atelier .num,body.atelier .bloco{border-radius:18px;box-shadow:none}
+  body.atelier .ag .acoes button{border-radius:20px;font-weight:500;border-width:1px}
+  body.atelier .status-pill{font-weight:500}
+  body.atelier .status-pill:not(.ok):not(.fim):not(.cancel){background:#F1E9D8;color:#6B5B3E}
+  body.atelier .status-pill.ok{background:#111;color:#fff}
+  body.atelier .status-pill.fim{background:#FAFAFA;border:1px solid #EAEAEA;color:#111}
+  body.atelier .ag:has(.status-pill:not(.ok):not(.fim):not(.cancel)){background:#FAF7F0;border-color:#E6DEC8}
+  body.atelier .chave.on{background:#111}
+  body.atelier .num.alerta{background:#FAF7F0;border-color:#E6DEC8}
+  body.atelier .bola{background:#111;color:#fff;font-weight:400}
+  body.atelier .capinha{filter:grayscale(1)}
+  body.atelier .capinha img{filter:grayscale(1)}
+  body.atelier .abas{display:none!important}
+  body.atelier .topo{border-bottom:1px solid var(--linha);padding:12px 16px;gap:10px}
+  body.atelier .marca h1{font-size:17px}
+  body.atelier .conteudo{padding-top:16px}
+  .at-menu-btn{display:none}
+  body.atelier .at-menu-btn{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid var(--linha);background:#fff;flex:none;position:relative}
+  .at-menu-btn svg{width:18px;height:18px}
+  .at-menu-btn .cont{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;border-radius:9px;background:#111;color:#fff;font-size:10px;display:grid;place-items:center;padding:0 4px;border:2px solid #fff}
+  body.atelier .topo .marca{flex:1;min-width:0}
+  body.atelier .ver-agenda{border-radius:30px;font-weight:500;border-width:1px}
+  .gaveta{position:absolute;top:0;bottom:0;left:0;width:82%;max-width:300px;background:#fff;z-index:70;transform:translateX(-102%);transition:transform .32s cubic-bezier(.22,.8,.3,1);
+    display:flex;flex-direction:column;border-right:1px solid var(--linha)}
+  .gaveta.on{transform:none}
+  .gaveta .g-topo{padding:22px 20px 16px;border-bottom:1px solid var(--linha)}
+  .gaveta .g-topo small{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--suave)}
+  .gaveta .g-topo b{display:block;font-size:18px;font-weight:300;margin-top:2px}
+  .gaveta nav{flex:1;overflow-y:auto;padding:10px}
+  .gaveta nav button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:none;padding:12px 12px;border-radius:14px;font-size:14px;font-weight:400;color:var(--tinta)}
+  .gaveta nav button svg{width:19px;height:19px;color:var(--suave);flex:none}
+  .gaveta nav button.ativo{background:#111;color:#fff}
+  .gaveta nav button.ativo svg{color:#fff}
+  .gaveta nav button .cont{margin-left:auto;font-size:11px;background:#F1E9D8;color:#6B5B3E;padding:2px 8px;border-radius:10px}
+  .gaveta nav hr{border:0;border-top:1px solid var(--linha);margin:8px 6px}
+  .gaveta .g-rodape{padding:14px 20px 20px;font-size:11px;color:var(--suave)}
+  .vis-opcoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 16px}
+  .vis-opcoes button{border:1.5px solid var(--linha);background:var(--cartao);border-radius:16px;padding:10px;text-align:left;font-size:13px;font-weight:600}
+  .vis-opcoes button.ativo{border-color:var(--tinta);box-shadow:0 0 0 1px var(--tinta)}
+  .vis-opcoes small{display:block;font-size:11.5px;color:var(--suave);font-weight:400;margin-top:2px}
+  .vis-amostra{height:62px;border-radius:10px;margin-bottom:8px;padding:8px;display:flex;flex-direction:column;gap:5px}
+  .vis-amostra i{display:block;height:7px;border-radius:4px}
 </style>
 </head>
 <body>
@@ -485,10 +537,13 @@ async function salvarCfg(msg){
   if (msg !== false) aviso(msg || "Salvo · a agenda já foi atualizada");
   return true;
 }
+const ehAtelier = ()=> !!CFG && CFG.visual === "atelier";
 function aplicarCores(){
   if (!CFG) return;
-  document.documentElement.style.setProperty("--acento", CFG.acento);
-  document.documentElement.style.setProperty("--acento-claro", CFG.claro);
+  document.body.classList.toggle("atelier", ehAtelier());
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", ehAtelier() ? "#FFFFFF" : "#FAF8F5");
+  document.documentElement.style.setProperty("--acento", ehAtelier() ? "#111111" : CFG.acento);
+  document.documentElement.style.setProperty("--acento-claro", ehAtelier() ? "#F4F4F5" : CFG.claro);
   document.title = `Painel · ${CFG.nome}`;
 }
 const proPorId = id => CFG.profissionais.find(p=>p.id===id);
@@ -621,6 +676,11 @@ function telaSetup(){
     <h1 class="titulo">Monte sua<br>agenda online</h1>
     <p class="sub">Escolha o tipo do seu negócio. Já deixamos serviços de exemplo, e você muda tudo depois.</p>
     <div class="nichos" id="setNichos"></div>
+    <div class="campo"><label>Visual do sistema (dá para trocar depois em Ajustes)</label></div>
+    <div class="vis-opcoes" id="setVisual">
+      <button data-v="classico" class="ativo"><div class="vis-amostra" style="background:#FAF8F5;border:1px solid #ECE7E1"><i style="width:60%;background:#B9787A"></i><i style="width:85%;background:#ECE7E1"></i><i style="width:45%;background:#ECE7E1"></i></div>Clássico<small>Colorido, com a sua cor</small></button>
+      <button data-v="atelier"><div class="vis-amostra" style="background:#fff;border:1px solid #EAEAEA"><i style="width:60%;background:#111"></i><i style="width:85%;background:#EAEAEA"></i><i style="width:45%;background:#EAEAEA"></i></div>Atelier<small>Preto e branco, minimalista</small></button>
+    </div>
     <div class="campo"><label>Nome do estabelecimento</label><input id="sNome" placeholder="Ex.: ${esc(NICHOS[nichoSetup].nome)}"></div>
     <div class="campo"><label>Link da sua agenda</label><input id="sSlug" autocapitalize="off" placeholder="ex.: studio-lis"><small class="sub" id="sSlugPrev" style="display:block;margin:6px 2px 0;font-size:12px;word-break:break-all"></small></div>
     <button class="btn cheio" id="btnCriar">Criar minha agenda</button>
@@ -633,13 +693,16 @@ function telaSetup(){
   $("setNichos").onclick = e=>{ const b = e.target.closest("[data-n]"); if (!b) return; nichoSetup = b.dataset.n; desenhaN(); $("sNome").placeholder = "Ex.: " + NICHOS[nichoSetup].nome; };
   $("sNome").oninput = ()=>{ if (!slugManual){ $("sSlug").value = slugify($("sNome").value); prev(); } };
   $("sSlug").oninput = ()=>{ slugManual = true; $("sSlug").value = slugify($("sSlug").value); prev(); };
+  let visualSetup = "classico";
+  $("setVisual").onclick = e=>{ const b = e.target.closest("[data-v]"); if (!b) return; visualSetup = b.dataset.v;
+    document.querySelectorAll("#setVisual button").forEach(x=>x.classList.toggle("ativo", x === b)); };
   $("btnSairSetup").onclick = ()=> sb.auth.signOut();
   $("btnCriar").onclick = async ()=>{
     const nome = $("sNome").value.trim(), slug = slugify($("sSlug").value);
     if (!nome) return aviso("Digite o nome do estabelecimento");
     if (slug.length < 3) return aviso("O link precisa ter pelo menos 3 letras");
     const base = JSON.parse(JSON.stringify(NICHOS[nichoSetup]));
-    const config = Object.assign(base, {nicho: nichoSetup, nome, precisaAceite:true, pagamentos: PAGAMENTOS.map(p=>p.id), pacotes: [], lembretes:{...LEMBRETE_PADRAO}});
+    const config = Object.assign(base, {nicho: nichoSetup, visual: visualSetup, nome, precisaAceite:true, pagamentos: PAGAMENTOS.map(p=>p.id), pacotes: [], lembretes:{...LEMBRETE_PADRAO}});
     config.servicos.forEach(s=>s.ativo = true);
     config.profissionais = config.profissionais.slice(0, 1);   // começa com 1 profissional; dá para adicionar depois
     config.profissionais.forEach(p=>p.ativo = true);
@@ -696,16 +759,24 @@ function iniciar(){
   aplicarCores();
   $("app").innerHTML = `
     <header class="topo">
+      <button class="at-menu-btn" id="btnMenu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span class="cont" id="menuCont" style="display:none"></span></button>
       <div class="marca"><small>Painel do profissional</small><h1 id="nomeNeg"></h1></div>
       <button class="ver-agenda" id="btnVerAgenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Ver agenda</button>
     </header>
     <main class="conteudo" id="conteudo"></main>
     <nav class="abas" id="abas"></nav>
     <div class="fundo-escuro" id="fundo"></div>
+    <aside class="gaveta" id="gaveta"><div class="g-topo"><small>Painel do profissional</small><b id="gNome"></b></div><nav id="gNav"></nav><div class="g-rodape">Agenda online · MANHUB</div></aside>
     <section class="painel" id="painel"><div class="pega"></div><div class="cab"><h3 id="pTitulo"></h3><button class="fechar" id="pFechar">${X_SVG}</button></div><div class="corpo" id="pCorpo"></div></section>
     <div class="toast" id="toast"></div>`;
   $("btnVerAgenda").onclick = ()=> window.open(linkAgenda(), "_blank");
-  $("fundo").onclick = $("pFechar").onclick = fecharPainel;
+  $("fundo").onclick = ()=>{ fecharGaveta(); fecharPainel(); };
+  $("pFechar").onclick = fecharPainel;
+  $("btnMenu").onclick = abrirGaveta;
+  $("gNav").onclick = e=>{ const b = e.target.closest("button"); if (!b) return; fecharGaveta();
+    if (b.dataset.ir){ aba = b.dataset.ir; render(); $("conteudo").scrollTop = 0; }
+    else if (b.dataset.acao === "relatorios") abrirRelatorios();
+    else if (b.dataset.acao === "cliente") window.open(linkAgenda(), "_blank"); };
   $("abas").onclick = e=>{ const b = e.target.closest("[data-aba]"); if (!b) return; aba = b.dataset.aba; render(); $("conteudo").scrollTop = 0; };
   render();
 }
@@ -715,12 +786,21 @@ function render(){
   if (situacao().tipo === "bloqueada"){ $("abas").style.display = "none"; return telaBloqueada(); }
   $("abas").style.display = "";
   const pend = meusAgs().filter(a=>a.status==="aguardando").length;
+  $("menuCont").textContent = pend; $("menuCont").style.display = pend ? "" : "none";
+  $("gNome").textContent = CFG.nome;
+  $("gNav").innerHTML = Object.keys(NOMES_ABA).map(k=>`<button data-ir="${k}" class="${k===aba?'ativo':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONES[k]}</svg>${NOMES_ABA[k]}${k==="inicio" && pend ? `<span class="cont">${pend} novo${pend>1?"s":""}</span>` : ""}</button>`).join("")
+    + `<hr><button data-acao="relatorios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Relatórios</button>
+       <button data-acao="cliente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Ver agenda do cliente</button>`;
   document.title = (pend ? `(${pend}) ` : "") + `Painel · ${CFG.nome}`;
   $("abas").innerHTML = Object.keys(NOMES_ABA).map(k=>`<button data-aba="${k}" class="${k===aba?'ativo':''}">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONES[k]}</svg>${NOMES_ABA[k]}
     ${k==="inicio" && pend ? `<span class="cont">${pend}</span>` : ""}</button>`).join("");
   ({inicio:telaInicio, agenda:telaAgenda, clientes:telaClientes, servicos:telaServicos, ajustes:telaAjustes})[aba]();
 }
+
+/* ===== menu lateral (visual Atelier) ===== */
+function abrirGaveta(){ $("gaveta").classList.add("on"); $("fundo").classList.add("on"); }
+function fecharGaveta(){ if (!$("gaveta") || !$("gaveta").classList.contains("on")) return; $("gaveta").classList.remove("on"); if (!$("painel").classList.contains("on")) $("fundo").classList.remove("on"); }
 
 /* ===== painel deslizante ===== */
 function abrirPainel(titulo, html, montar){
@@ -1265,7 +1345,7 @@ function telaAjustes(){
       <div class="item"><span>Tipo</span><input id="aRot" value="${esc(CFG.rotulo)}"></div>
       <div class="item" style="display:block"><span>Logo do app<small>É o ícone que aparece no celular do cliente quando ele instala a sua agenda. Use uma imagem quadrada. Sem logo, fica o da MANHUB.</small></span>
         <div style="display:flex;align-items:center;gap:14px;margin:10px 0">
-          <img src="${esc(CFG.logo || "icones/cliente-192.png")}" alt="" style="width:64px;height:64px;border-radius:16px;object-fit:cover;border:1px solid var(--borda,#e5e0da);flex:none">
+          <img src="${esc(CFG.logo || (ehAtelier() ? "icones/atelier-192.png" : "icones/cliente-192.png"))}" alt="" style="width:64px;height:64px;border-radius:16px;object-fit:cover;border:1px solid var(--borda,#e5e0da);flex:none">
           <small style="color:var(--suave,#8a817a);font-size:12px">${CFG.logo ? "Seu logo" : "Logo padrão (MANHUB)"}</small></div>
         <div class="botoes" style="margin-bottom:6px"><label class="btn" style="text-align:center;cursor:pointer"><span id="aLogoTxt">${CFG.logo ? "Trocar logo" : "Enviar meu logo"}</span><input type="file" accept="image/*" id="aLogo" style="display:none"></label>
           ${CFG.logo ? `<button class="btn linha" id="aLogoTira">Voltar ao padrão</button>` : ""}</div></div>
@@ -1273,15 +1353,15 @@ function telaAjustes(){
         <div class="capa-prev" id="aCapaPrev" style="${CFG.capa ? `background-image:url('${esc(CFG.capa)}');border-style:solid` : ""}">${CFG.capa ? "" : "Sem foto de capa"}</div>
         <div class="botoes" style="margin-bottom:6px"><label class="btn" style="text-align:center;cursor:pointer"><span id="aCapaTxt">${CFG.capa ? "Trocar foto" : "Adicionar foto"}</span><input type="file" accept="image/*" id="aCapa" style="display:none"></label>
           ${CFG.capa ? `<button class="btn linha" id="aCapaTira">Remover</button>` : ""}</div></div>
-      <div class="item" style="display:block"><span>Cor de destaque<small>Muda os botões, os destaques e as capas dos profissionais, no painel e na agenda do cliente</small></span>
+      <div class="item" style="display:${ehAtelier() ? "none" : "block"}"><span>Cor de destaque<small>Muda os botões, os destaques e as capas dos profissionais, no painel e na agenda do cliente</small></span>
         <div class="cores" id="aCores">${CORES.map(c=>`<button style="background:${c}" class="${c===CFG.acento.toUpperCase()?'on':''}" data-cor="${c}"></button>`).join("")}</div>
         <label class="escolher-cor ${CORES.includes(CFG.acento.toUpperCase()) ? "" : "on"}"><span class="amostra" ${CORES.includes(CFG.acento.toUpperCase()) ? "" : `style="background:${CFG.acento}"`}></span>
           <span><b>Escolher outra cor</b><small>Toque para abrir a escala de cores</small></span>
           <input type="color" id="aCorLivre" value="${CFG.acento}"></label>
         <div class="previa-cor" id="aPrevia">${previaCor()}</div></div>
-      <div class="item" style="display:block"><span>Visual da agenda do cliente<small>Como seus clientes veem a página de agendamento. O link continua o mesmo.</small></span>
+      <div class="item" style="display:block"><span>Visual do sistema<small>Muda o seu painel e a página de agendamento dos clientes. O link continua o mesmo.</small></span>
         <div class="segmento" id="aVisual" style="margin-top:8px"><button data-v="classico" class="${CFG.visual!=='atelier'?'ativo':''}">Clássico (colorido)</button><button data-v="atelier" class="${CFG.visual==='atelier'?'ativo':''}">Atelier (preto e branco)</button></div>
-        <button class="btn linha" id="aVisualVer" style="margin-top:8px">Ver como fica o Atelier</button></div>
+        <button class="btn linha" id="aVisualVer" style="margin-top:8px">Ver a agenda do cliente no Atelier</button></div>
     </div>
 
     <div class="rot">Funcionamento</div>
@@ -1342,8 +1422,8 @@ function telaAjustes(){
   if ($("aCapaTira")) $("aCapaTira").onclick = async ()=>{ const antiga = CFG.capa; delete CFG.capa; if (await salvarCfg("Foto de capa removida")) apagarFotos([antiga]); render(); };
   $("aVisual").onclick = async e=>{ const v = e.target.closest("[data-v]"); if (!v || (CFG.visual||"classico") === v.dataset.v) return;
     const antes = CFG.visual; CFG.visual = v.dataset.v;
-    if (!(await salvarCfg(v.dataset.v === "atelier" ? "Agenda do cliente agora no visual Atelier" : "Agenda do cliente agora no visual Clássico"))) CFG.visual = antes;
-    render(); };
+    if (!(await salvarCfg(v.dataset.v === "atelier" ? "Visual Atelier ativado" : "Visual Clássico ativado"))) CFG.visual = antes;
+    aplicarCores(); render(); };
   $("aVisualVer").onclick = ()=> window.open(new URL("atelier.html?loja=" + NEG.slug + "&previa=1", location.href).href, "_blank");
   $("aCores").onclick = e=>{ const b = e.target.closest("[data-cor]"); if (b) mudarCor(b.dataset.cor, true); };
   /* escala de cores: mostra na hora enquanto arrasta, salva quando solta */
@@ -1861,7 +1941,7 @@ if (!sb){
   sb.auth.onAuthStateChange((evento, sessao)=>{
     setTimeout(()=>{     // fora do callback, como recomenda o Supabase
       if (evento === "PASSWORD_RECOVERY"){ recuperandoSenha = true; USER = sessao.user; return telaNovaSenha(); }
-      if (evento === "SIGNED_OUT"){ if (canal) sb.removeChannel(canal); canal = null; idsConhecidos = null; USER = null; logado = false; NEG = null; CFG = null; modoEntrada = "entrar"; return telaEntrada(); }
+      if (evento === "SIGNED_OUT"){ document.body.classList.remove("atelier"); if (canal) sb.removeChannel(canal); canal = null; idsConhecidos = null; USER = null; logado = false; NEG = null; CFG = null; modoEntrada = "entrar"; return telaEntrada(); }
       if ((evento === "INITIAL_SESSION" || evento === "SIGNED_IN") && !recuperandoSenha){
         if (!sessao) return telaEntrada();
         if (USER && USER.id === sessao.user.id) return;   // já está aberto
