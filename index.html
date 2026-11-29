@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Agenda Online</title>
+<!-- APP (PWA) -->
+<meta name="theme-color" content="#FAF8F5">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" id="tituloApple" content="Agenda">
+<link rel="apple-touch-icon" href="icones/cliente-180.png">
+<link rel="icon" type="image/png" href="icones/cliente-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -844,7 +852,8 @@ async function confirmar(){
     <p class="sub">${aguarda ? `Assim que ${esc(ag.proNome)} aceitar, você recebe a confirmação pelo WhatsApp.` : "Te esperamos no horário marcado!"}</p>
     ${DEMO() ? `<p class="sub" style="color:var(--acento);font-weight:600">Isto é uma demonstração: nada foi salvo.</p>` : ""}
     <button class="btn cheio" id="btnNovo" style="margin-top:8px">Fazer outro agendamento</button>
-    <button class="btn cheio linha" id="btnMeus" style="margin-top:10px">Ver meus agendamentos</button>`;
+    <button class="btn cheio linha" id="btnMeus" style="margin-top:10px">Ver meus agendamentos</button>
+    ${instalado() ? "" : `<button class="btn cheio linha" data-instalar style="margin-top:10px">📲 Instalar a agenda no celular</button>`}`;
   $("btnNovo").onclick = ()=>{ servSel = []; horaSel = null; pagSel = null; $("obs").value = ""; irPasso(0); };
   $("btnMeus").onclick = ()=> abrirConta();
   irPasso(5);
@@ -862,6 +871,7 @@ function statusPill(s){
    10) MEUS AGENDAMENTOS (sem senha: ficam guardados neste aparelho)
    ========================================================= */
 function abrirConta(){
+  $("contaTitulo").textContent = "Meus agendamentos";
   desenharConta();
   $("painelConta").classList.add("on"); $("fundo").classList.add("on");
 }
@@ -877,7 +887,8 @@ async function desenharConta(){
   c.innerHTML = `
     <p class="sub">${eu ? `${esc(eu.nome)} · ${esc(eu.zap)}<br>` : ""}Aparecem aqui os agendamentos feitos neste aparelho.</p>
     <div id="listaMeus"><p class="sub">Carregando...</p></div>
-    ${eu ? `<button class="btn cheio linha" id="btnEsquecer" style="margin-top:8px">Esquecer meus dados neste aparelho</button>` : ""}
+    ${instalado() ? "" : `<button class="btn cheio" data-instalar style="margin-top:8px">📲 Instalar a agenda no celular</button>`}
+    ${eu ? `<button class="btn cheio linha" id="btnEsquecer" style="margin-top:10px">Esquecer meus dados neste aparelho</button>` : ""}
     ${demo}`;
   if ($("btnEsquecer")) $("btnEsquecer").onclick = ()=>{
     const b = $("btnEsquecer");
@@ -943,16 +954,68 @@ function telaErro(titulo, texto){
   $("etapas").style.display = "none"; $("rodape").style.display = "none";
   $("palco").innerHTML = `<div class="erro-tela"><b>${titulo}</b>${texto}</div>`;
 }
+/* =========================================================
+   APP (PWA): cada estabelecimento vira um app com o próprio nome
+   ========================================================= */
+const instalado = ()=> matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const ehIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let pedidoInstalar = null;
+window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); pedidoInstalar = e; });
+window.addEventListener("appinstalled", ()=>{ pedidoInstalar = null; aviso("Agenda instalada no celular!"); document.querySelectorAll("[data-instalar]").forEach(b=>b.remove()); });
+function montarManifest(){
+  const base = new URL("./", location.href).href;
+  const inicio = base + (SLUG ? "?loja=" + encodeURIComponent(SLUG) : "");
+  const nome = N.nome || "Agenda online";
+  const m = {
+    id: inicio, name: nome + " · Agenda", short_name: nome.length > 12 ? nome.slice(0, 12).trim() : nome,
+    description: "Agende seu horário com " + nome, lang: "pt-BR",
+    start_url: inicio, scope: base, display: "standalone", orientation: "portrait",
+    background_color: "#FAF8F5", theme_color: "#FAF8F5",
+    icons: [
+      {src: base + "icones/cliente-192.png", sizes: "192x192", type: "image/png", purpose: "any"},
+      {src: base + "icones/cliente-512.png", sizes: "512x512", type: "image/png", purpose: "any"},
+      {src: base + "icones/cliente-512.png", sizes: "512x512", type: "image/png", purpose: "maskable"}
+    ]
+  };
+  let link = document.querySelector('link[rel="manifest"]');
+  if (!link){ link = document.createElement("link"); link.rel = "manifest"; document.head.appendChild(link); }
+  link.href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(m));
+  $("tituloApple").setAttribute("content", m.short_name);
+}
+async function instalarApp(){
+  if (pedidoInstalar){ pedidoInstalar.prompt(); await pedidoInstalar.userChoice.catch(()=>{}); pedidoInstalar = null; return; }
+  $("contaTitulo").textContent = "Instalar no celular";
+  $("contaCorpo").innerHTML = ehIOS ? `
+    <p class="sub">No iPhone, a instalação é feita pelo <b>Safari</b>:</p>
+    <div class="ag"><p style="color:var(--tinta);font-size:14px;line-height:1.7">
+      1. Abra este link no <b>Safari</b> (não no Instagram nem no WhatsApp).<br>
+      2. Toque no botão <b>Compartilhar</b> (quadrado com uma seta para cima), embaixo da tela.<br>
+      3. Role e toque em <b>“Adicionar à Tela de Início”</b>.<br>
+      4. Toque em <b>Adicionar</b>, no canto de cima.</p></div>` : `
+    <div class="ag"><p style="color:var(--tinta);font-size:14px;line-height:1.7">
+      1. Abra este link no <b>Chrome</b>.<br>
+      2. Toque nos <b>três pontinhos ⋮</b>, no canto de cima.<br>
+      3. Toque em <b>“Instalar app”</b> ou <b>“Adicionar à tela inicial”</b>.<br>
+      4. Confirme em <b>Instalar</b>.</p></div>`;
+  $("painelConta").classList.add("on"); $("fundo").classList.add("on");
+}
+document.addEventListener("click", e=>{ if (e.target.closest("[data-instalar]")) instalarApp(); });
+if ("serviceWorker" in navigator) window.addEventListener("load", ()=> navigator.serviceWorker.register("sw.js").catch(()=>{}));
+
 async function iniciar(){
   atualizarAvatar();
-  if (!SLUG){ aplicar(); return; }                       // sem link de loja = demonstração
+  /* app instalado aberto sem o link da loja: volta para a última agenda usada */
+  if (!SLUG && instalado() && ler("ultimaLoja", "")){ location.replace("?loja=" + encodeURIComponent(ler("ultimaLoja", ""))); return; }
+  if (!SLUG){ aplicar(); montarManifest(); return; }      // sem link de loja = demonstração
   if (!sb) return telaErro("Sem conexão", "Não foi possível carregar a agenda. Confira sua internet e recarregue a página.");
   $("nomeNegocio").textContent = "Carregando...";
   const {data, error} = await sb.from("negocios").select("config").eq("slug", SLUG).maybeSingle();
   if (error) return telaErro("Sem conexão", "Não foi possível carregar a agenda. Confira sua internet e recarregue a página.");
   if (!data || !(data.config.profissionais || []).some(p=>p.ativo !== false)) return telaErro("Agenda não encontrada", "Confira se o link está certo ou fale com o estabelecimento.");
   CFG = data.config; N = CFG; nichoId = CFG.nicho;
+  guardar("ultimaLoja", SLUG);
   aplicar();
+  montarManifest();
   carregarOcupados();
 }
 /* atualiza os horários ocupados a cada minuto enquanto o cliente escolhe */
