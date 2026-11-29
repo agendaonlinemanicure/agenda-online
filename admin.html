@@ -918,7 +918,10 @@ function telaInicio(){
     <div class="rot">Pedidos para aceitar</div>
     ${pend.length ? pend.map(a=>cartaoAg(a, true)).join("") : `<div class="vazio">Nenhum pedido esperando. Tudo em dia! ✨</div>`}
     <div class="rot">Hoje <button data-ir="agenda">Ver agenda completa</button></div>
-    ${hoje.filter(a=>a.status!=="aguardando").length ? hoje.filter(a=>a.status!=="aguardando").map(a=>cartaoAg(a)).join("") : `<div class="vazio">Nenhum atendimento confirmado para hoje.</div>`}`;
+    ${hoje.filter(a=>a.status!=="aguardando").length ? hoje.filter(a=>a.status!=="aguardando").map(a=>cartaoAg(a)).join("") : `<div class="vazio">Nenhum atendimento confirmado para hoje.</div>`}
+    ${(()=>{ const prox = lista.filter(a=>a.data > hojeK() && a.status==="confirmado").sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
+      return `<div class="rot">Próximos atendimentos${prox.length > 10 ? ` <button data-ir="agenda">Ver todos (${prox.length})</button>` : ""}</div>
+      ${prox.length ? prox.slice(0,10).map(a=>cartaoAg(a, true)).join("") : `<div class="vazio">Nenhum atendimento confirmado nos próximos dias.</div>`}`; })()}`;
 }
 document.addEventListener("click", e=>{ const b = e.target.closest("[data-ir]"); if (b){ aba = b.dataset.ir; if (aba==="agenda") diaAg = hojeK(); render(); } });
 
