@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Comprovante de agendamento</title>
+<meta name="theme-color" content="#FFFFFF">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Manrope,Arial,sans-serif;background:#F4F2EF;color:#1D1B19;display:flex;justify-content:center;min-height:100vh}
+  .caixa{width:100%;max-width:440px;padding:22px 18px 40px}
+  .topo{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#8A847D;font-weight:700;margin-bottom:4px}
+  h1{font-family:'DM Serif Display',Georgia,serif;font-weight:400;font-size:28px;margin-bottom:16px}
+  img{width:100%;border-radius:16px;border:1px solid #ECE7E1;display:block;background:#fff}
+  .btn{display:block;width:100%;text-align:center;text-decoration:none;padding:14px;border-radius:30px;font-weight:700;font-size:14px;margin-top:10px;border:0;cursor:pointer;font-family:inherit}
+  .cheio{background:var(--cor,#1D1B19);color:#fff}
+  .borda{background:#fff;color:#1D1B19;border:1.5px solid #1D1B19}
+  .aviso{background:#fff;border:1px dashed #D9D2CA;border-radius:16px;padding:26px 18px;text-align:center;font-size:14px;line-height:1.6;color:#5F5952}
+  .aviso b{display:block;font-size:19px;color:#1D1B19;margin-bottom:6px}
+  body.atelier{font-family:'Plus Jakarta Sans',Arial,sans-serif;background:#F4F4F5;color:#111}
+  body.atelier h1{font-family:'Plus Jakarta Sans',Arial,sans-serif;font-weight:300;letter-spacing:-.02em}
+  body.atelier .btn{font-weight:500}
+  body.atelier img{border-color:#EAEAEA}
+</style>
+</head>
+<body>
+<div class="caixa" id="caixa"><div class="aviso">Carregando comprovante...</div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* Comprovante público: abre pelo link enviado no WhatsApp (comprovante.html?t=CODIGO) */
+const sb = window.supabase.createClient("https://snmuebtfqdschtezlaqd.supabase.co", "sb_publishable_20mvejAtCms8qApGF_hPNg_fwF0JSZf");
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const dinheiro = v => "R$ " + Number(v||0).toFixed(2).replace(".", ",");
+const DIAS_LONGO = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+const emMin = h => { const [a,b] = h.split(":").map(Number); return a*60+b; };
+const paraHora = m => String(Math.floor(m/60)).padStart(2,"0") + ":" + String(m%60).padStart(2,"0");
+const deChave = k => { const [a,m,d] = k.split("-").map(Number); return new Date(a, m-1, d); };
+const dataLonga = k => { const d = deChave(k), s = `${DIAS_LONGO[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}`; return s[0].toUpperCase() + s.slice(1); };
+function aviso(){}
+
+function comprovanteClassico(d){
+  const W = 720, H = 1080, cor = /^#[0-9a-f]{6}$/i.test(d.acento || "") ? d.acento : "#1D1B19";
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const c = cv.getContext("2d");
+  c.fillStyle = "#FAF8F5"; c.fillRect(0, 0, W, H);
+  c.fillStyle = cor; c.fillRect(0, 0, W, 210);
+  c.fillStyle = "rgba(255,255,255,.75)"; c.font = "600 20px Manrope, Arial"; c.fillText((d.negocio || "").toUpperCase(), 56, 78);
+  c.fillStyle = "#fff"; c.font = "400 46px 'DM Serif Display', Georgia, serif"; c.fillText("Horário confirmado", 56, 148);
+  const fim = d.dur ? paraHora(emMin(d.hora) + d.dur) : "";
+  const linhas = [
+    ["DIA", dataLonga(d.data)],
+    ["HORÁRIO", d.hora + (fim ? " às " + fim : "")],
+    ["SERVIÇO", (d.servicos || []).join(" + ")],
+    ["PROFISSIONAL", d.proNome || ""],
+    ["VALOR", dinheiro(Number(d.total || 0))],
+    ["PAGAMENTO", (d.pagamento || "") + " · no dia do atendimento"]
+  ];
+  let y = 290;
+  const quebra = (txt, max) => { const out = []; let l = ""; String(txt).split(" ").forEach(p=>{ const t = l ? l + " " + p : p; if (c.measureText(t).width > max && l){ out.push(l); l = p; } else l = t; }); out.push(l); return out; };
+  linhas.forEach(([rot, val], i)=>{
+    c.fillStyle = "#8A847D"; c.font = "700 17px Manrope, Arial"; c.fillText(rot, 56, y);
+    c.fillStyle = "#1D1B19"; c.font = (i === 4 ? "700 34px " : "600 28px ") + "Manrope, Arial";
+    const ls = quebra(val, W - 112).slice(0, 2);
+    ls.forEach((l, j)=> c.fillText(l, 56, y + 40 + j * 34));
+    y += 76 + ls.length * 34;
+    if (i < linhas.length - 1){ c.strokeStyle = "#ECE7E1"; c.lineWidth = 2; c.beginPath(); c.moveTo(56, y - 30); c.lineTo(W - 56, y - 30); c.stroke(); }
+  });
+  c.fillStyle = "#8A847D"; c.font = "500 20px Manrope, Arial";
+  if (d.clienteNome) c.fillText("Cliente: " + d.clienteNome, 56, H - 46);
+  return cv.toDataURL("image/png");
+}
+
+function comprovanteAtelier(d){
+  const W = 720, H = 1080, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const c = cv.getContext("2d"), F = "'Plus Jakarta Sans', Inter, Arial";
+  c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
+  c.strokeStyle = "#EAEAEA"; c.lineWidth = 3; c.strokeRect(24, 24, W-48, H-48);
+  c.fillStyle = "#111"; c.fillRect(24, 24, W-48, 150);
+  c.fillStyle = "#A3A3A3"; c.font = `400 17px ${F}`; c.fillText(`${(d.negocio||"").toUpperCase()} • AGENDAMENTO CONFIRMADO`, 60, 82);
+  c.fillStyle = "#fff"; c.font = `300 34px ${F}`; c.fillText("Confirmação de horário", 60, 134);
+  const fim = d.dur ? paraHora(emMin(d.hora) + d.dur) : "";
+  const linhas = [["DIA", dataLonga(d.data)], ["HORÁRIO", d.hora + (fim ? " às " + fim : "")], ["SERVIÇO", (d.servicos||[]).join(" + ")],
+    ["PROFISSIONAL", d.proNome || ""], ["VALOR", dinheiro(d.total)], ["PAGAMENTO", (d.pagamento||"") + " · no dia do atendimento"]];
+  const quebra = (txt, max)=>{ const out = []; let l = ""; String(txt).split(" ").forEach(p=>{ const t = l ? l+" "+p : p; if (c.measureText(t).width > max && l){ out.push(l); l = p; } else l = t; }); out.push(l); return out; };
+  let y = 250;
+  linhas.forEach(([rot, val], i)=>{
+    c.fillStyle = "#737373"; c.font = `400 15px ${F}`; c.fillText(rot, 60, y);
+    c.fillStyle = "#111"; c.font = i === 4 ? `500 30px ${F}` : `400 25px ${F}`;
+    const ls = quebra(val, W - 120).slice(0, 2); ls.forEach((l, j)=>c.fillText(l, 60, y + 36 + j*30));
+    y += 70 + ls.length*30;
+    if (i < linhas.length - 1){ c.strokeStyle = "#F0F0F0"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(60, y-30); c.lineTo(W-60, y-30); c.stroke(); }
+  });
+  c.fillStyle = "#737373"; c.font = `300 18px ${F}`;
+  if (d.clienteNome) c.fillText(`Cliente: ${d.clienteNome}`, 60, H - 60);
+  return cv.toDataURL("image/png");
+}
+
+async function iniciar(){
+  const t = new URLSearchParams(location.search).get("t") || "";
+  if (!/^[0-9a-f-]{36}$/i.test(t)) return mostrar("Link incompleto", "Confira se o link do comprovante veio inteiro na mensagem.");
+  await document.fonts.ready.catch(()=>{});
+  const {data, error} = await sb.rpc("meus_agendamentos", {p_tokens:[t]});
+  if (error) return mostrar("Sem conexão", "Não foi possível carregar agora. Confira sua internet e tente de novo.");
+  const a = data && data[0];
+  if (!a) return mostrar("Comprovante não encontrado", "Este agendamento pode ter sido excluído. Fale com o estabelecimento.");
+  const atelier = a.visual === "atelier";
+  document.body.classList.toggle("atelier", atelier);
+  document.body.style.setProperty("--cor", atelier ? "#111111" : (/^#[0-9a-f]{6}$/i.test(a.acento || "") ? a.acento : "#1D1B19"));
+  const agenda = a.slug ? new URL((atelier ? "atelier.html" : "./") + "?loja=" + encodeURIComponent(a.slug), location.href).href : "";
+  if (!["confirmado","concluido"].includes(a.status)){
+    const txt = {aguardando:["Aguardando confirmação","O estabelecimento ainda vai confirmar este horário."], cancelado:["Agendamento cancelado","Este horário foi cancelado."],
+      recusado:["Horário não disponível","O estabelecimento não pôde atender este horário."], faltou:["Agendamento encerrado","Este horário já passou."]}[a.status] || ["Agendamento","Fale com o estabelecimento."];
+    return mostrar(txt[0], txt[1], agenda, a.negocio);
+  }
+  document.title = `Comprovante · ${a.negocio}`;
+  const url = atelier ? comprovanteAtelier(a) : comprovanteClassico(a);
+  $("caixa").innerHTML = `<p class="topo">${esc(a.negocio)}</p><h1>Comprovante</h1>
+    <img src="${url}" alt="Comprovante do agendamento">
+    <a class="btn cheio" href="${url}" download="comprovante-agendamento.png">Salvar imagem no celular</a>
+    ${navigator.canShare ? `<button class="btn borda" id="compart">Compartilhar</button>` : ""}
+    ${agenda ? `<a class="btn borda" href="${esc(agenda)}">Abrir a agenda</a>` : ""}`;
+  if ($("compart")) $("compart").onclick = async ()=>{
+    try { const blob = await (await fetch(url)).blob(), f = new File([blob], "comprovante-agendamento.png", {type:"image/png"});
+      if (navigator.canShare({files:[f]})) await navigator.share({files:[f], title:"Comprovante do agendamento"}); } catch(e){}
+  };
+}
+function mostrar(t, txt, agenda, negocio){
+  $("caixa").innerHTML = `${negocio ? `<p class="topo">${esc(negocio)}</p>` : ""}<h1>Comprovante</h1><div class="aviso"><b>${esc(t)}</b>${esc(txt)}</div>
+    ${agenda ? `<a class="btn borda" href="${esc(agenda)}">Abrir a agenda</a>` : ""}`;
+}
+iniciar();
+</script>
+</body>
+</html>

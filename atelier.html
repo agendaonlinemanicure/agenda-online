@@ -43,7 +43,7 @@
   .tela.on{display:block}
   @keyframes surge{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
   .capa{position:relative;height:144px;border-radius:18px;overflow:hidden;border:1px solid var(--linha);background:linear-gradient(135deg,#3a3a3a,#111);margin-bottom:20px}
-  .capa .img{position:absolute;inset:0;background-size:cover;background-position:center;filter:grayscale(1) contrast(1.03)}
+  .capa .img{position:absolute;inset:0;background-size:cover;background-position:center}
   .capa .sombra{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.65),rgba(0,0,0,.15) 55%,transparent);padding:16px;display:flex;align-items:flex-end;justify-content:space-between;color:#fff;gap:8px}
   .capa small{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.75)}
   .capa h2{font-size:16px;font-weight:400}
@@ -535,8 +535,7 @@ function gerarComprovante(d){
     if (i < linhas.length - 1){ c.strokeStyle = "#F0F0F0"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(60, y-30); c.lineTo(W-60, y-30); c.stroke(); }
   });
   c.fillStyle = "#737373"; c.font = `300 18px ${F}`;
-  if (d.clienteNome) c.fillText(`Cliente: ${d.clienteNome}`, 60, H - 84);
-  c.fillText("Agenda online · MANHUB", 60, H - 54);
+  if (d.clienteNome) c.fillText(`Cliente: ${d.clienteNome}`, 60, H - 60);
   return cv.toDataURL("image/png");
 }
 function mostrarComprovante(d){

@@ -948,8 +948,7 @@ function gerarComprovante(d){
     if (i < linhas.length - 1){ c.strokeStyle = "#ECE7E1"; c.lineWidth = 2; c.beginPath(); c.moveTo(56, y - 30); c.lineTo(W - 56, y - 30); c.stroke(); }
   });
   c.fillStyle = "#8A847D"; c.font = "500 20px Manrope, Arial";
-  if (d.clienteNome) c.fillText("Cliente: " + d.clienteNome, 56, H - 70);
-  c.fillText("Agenda online · MANHUB", 56, H - 38);
+  if (d.clienteNome) c.fillText("Cliente: " + d.clienteNome, 56, H - 46);
   return cv.toDataURL("image/png");
 }
 function mostrarComprovante(d){

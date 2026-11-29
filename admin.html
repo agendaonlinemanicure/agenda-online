@@ -130,6 +130,17 @@
   .cores{display:flex;gap:10px;flex-wrap:wrap;padding:12px 0}
   .cores button{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--linha)}
   .cores button.on{box-shadow:0 0 0 2px var(--tinta)}
+  .seletor-cor{padding:10px 0 4px}
+  .rot-cor{display:block;font-size:12px;color:var(--suave);font-weight:600;margin:6px 0 6px}
+  .seletor-cor{width:100%}
+  .barra-cor{-webkit-appearance:none;appearance:none;display:block;width:100%!important;max-width:none!important;padding:0!important;height:22px;border-radius:12px;outline:none;border:1px solid var(--linha);margin-bottom:8px;cursor:pointer}
+  .barra-matiz{background:linear-gradient(90deg,hsl(0,55%,50%),hsl(45,55%,50%),hsl(90,55%,50%),hsl(135,55%,50%),hsl(180,55%,50%),hsl(225,55%,50%),hsl(270,55%,50%),hsl(315,55%,50%),hsl(360,55%,50%))}
+  .barra-cor::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.25);cursor:grab}
+  .barra-cor::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.25);cursor:grab}
+  .cor-escolhida{display:flex;align-items:center;gap:12px;border:1.5px solid var(--linha);border-radius:14px;padding:10px 12px;margin:6px 0 12px}
+  .cor-escolhida .amostra-cor{width:46px;height:46px;border-radius:12px;flex:none;border:1px solid rgba(0,0,0,.08)}
+  .cor-escolhida small{display:block;font-size:11.5px;color:var(--suave);font-weight:600;margin-bottom:2px}
+  .cor-escolhida input{width:100%;border:0;outline:none;font-size:17px;font-weight:700;letter-spacing:1px;text-transform:uppercase;background:none;color:var(--tinta);font-family:inherit;padding:2px 0}
   .escolher-cor{position:relative;display:flex;align-items:center;gap:12px;border:1.5px solid var(--linha);border-radius:14px;padding:10px 12px;margin:2px 0 12px;cursor:pointer}
   .escolher-cor.on{border-color:var(--tinta)}
   .escolher-cor .amostra{width:34px;height:34px;border-radius:50%;flex:none;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)}
@@ -501,7 +512,7 @@ async function gravar(promessa, ok){
 /* ===== conversão entre o banco (colunas) e o formato usado nas telas ===== */
 const deAg = r => ({id:r.id, pro:r.pro, proNome:r.pro_nome, servicos:r.servicos || [], dur:r.dur, total:Number(r.total), data:r.data, hora:r.hora,
   pagamento:r.pagamento, obs:r.obs, status:r.status, clienteNome:r.cliente_nome, clienteZap:r.cliente_zap, origem:r.origem,
-  criadoEm:r.criado_em, lembretes:r.lembretes, lembrete24:r.lembrete24, lembrete1h:r.lembrete1h});
+  criadoEm:r.criado_em, token:r.token, lembretes:r.lembretes, lembrete24:r.lembrete24, lembrete1h:r.lembrete1h});
 const deCli = r => ({id:r.id, nome:r.nome, zap:r.zap || "", niver:r.niver || "", notas:r.notas || "", criadoEm:r.criado_em});
 const deBloq = r => ({id:r.id, pro:r.pro, data:r.data, de:r.de, ate:r.ate, motivo:r.motivo || ""});
 
@@ -835,6 +846,7 @@ document.addEventListener("click", e=>{
   if (st){
     const a = ags.find(x=>x.id === +st.dataset.id); if (!a) return;
     a.status = st.dataset.st;
+    if (a.status === "confirmado" && CFG.zapAoAceitar !== false && a.clienteZap) window.open(linkZap(a.clienteZap, mensagemZap(a)), "_blank");
     const cli = $("pCorpo") && $("pCorpo").dataset.cli;
     render(); if (cli && $("painel").classList.contains("on")) abrirFicha(cli);
     gravar(sb.from("agendamentos").update({status: a.status, atualizado_em: new Date().toISOString()}).eq("id", a.id),
@@ -844,18 +856,22 @@ document.addEventListener("click", e=>{
   const z = e.target.closest("[data-zap]");
   if (z){
     const a = ags.find(x=>x.id === +z.dataset.zap); if (!a) return;
+    window.open(linkZap(a.clienteZap, mensagemZap(a)), "_blank");
+  }
+});
+const linkComprovante = a => a.token ? new URL("comprovante.html?t=" + a.token, location.href).href : "";
+function mensagemZap(a){
     const p = proPorId(a.pro), quando = `${dataLonga(a.data).toLowerCase()} às ${a.hora}`;
-    const msg = {
+    const comp = linkComprovante(a) ? `\n\nSeu comprovante: ${linkComprovante(a)}` : "";
+    return {
       aguardando:`Olá, ${a.clienteNome}! Recebemos seu pedido de ${a.servicos.join(" + ")} para ${quando}. Já já confirmamos!`,
-      confirmado:`Olá, ${a.clienteNome}! Seu horário de ${a.servicos.join(" + ")} com ${p?p.nome:""} está confirmado para ${quando}. Até lá! — ${CFG.nome}`,
+      confirmado:`Olá, ${a.clienteNome}! Seu horário de ${a.servicos.join(" + ")} com ${p?p.nome:""} está confirmado para ${quando}. Até lá! — ${CFG.nome}${comp}`,
       recusado:`Olá, ${a.clienteNome}! Infelizmente não conseguimos atender ${quando}. Que tal escolher outro horário na nossa agenda? ${linkAgenda()}`,
       cancelado:`Olá, ${a.clienteNome}! Seu horário de ${quando} foi cancelado. Quando quiser, é só agendar de novo: ${linkAgenda()}`,
       concluido:`Obrigado pela visita, ${a.clienteNome}! Esperamos você de novo em breve. — ${CFG.nome}`,
       faltou:`Olá, ${a.clienteNome}! Sentimos sua falta hoje. Quer remarcar seu horário? ${linkAgenda()}`
     }[a.status];
-    window.open(linkZap(a.clienteZap, msg), "_blank");
-  }
-});
+}
 
 document.addEventListener("click", e=>{
   const b = e.target.closest("[data-excluir-ag]"); if (!b) return;
@@ -1252,7 +1268,7 @@ function formServico(id){
   abrirPainel(id ? "Editar serviço" : "Novo serviço", `
     <div class="campo"><label>Nome do serviço</label><input id="sNome" value="${esc(s.nome)}" placeholder="Ex.: Esmaltação em gel"></div>
     <div class="campo"><label>Categoria</label><input id="sCat" list="cats" value="${esc(s.cat)}" placeholder="Ex.: Mãos"><datalist id="cats">${[...new Set(CFG.servicos.map(x=>x.cat))].map(c=>`<option value="${esc(c)}">`).join("")}</datalist></div>
-    <div class="duas"><div class="campo"><label>Tempo médio</label><select id="sMin">${opcoesDur(s.min)}</select></div>
+    <div class="duas"><div class="campo"><label>Tempo (em minutos)</label><input id="sMin" type="number" inputmode="numeric" min="5" max="600" step="1" value="${s.min}" placeholder="Ex.: 45"><small id="sMinTxt" style="display:block;font-size:11.5px;color:var(--suave);margin-top:4px">${fmtDur(s.min)}</small></div>
     <div class="campo"><label>Valor (R$)</label><input id="sPreco" type="number" inputmode="decimal" min="0" step="0.01" value="${s.preco}"></div></div>
     <div class="rot" style="margin-top:8px">Quem faz este serviço</div>
     <div id="sQuem">${marcarLista(CFG.profissionais, quem, "q")}</div>
@@ -1261,11 +1277,14 @@ function formServico(id){
     ${id ? `<button class="btn cheio perigo" id="sExcluir">Excluir serviço</button>` : ""}`, ()=>{
     alternarMarca($("sQuem"), "q", quem);
     $("sAtivo").onclick = e=> e.currentTarget.classList.toggle("on");
+    $("sMin").oninput = ()=>{ const m = parseInt($("sMin").value, 10); $("sMinTxt").textContent = m > 0 ? fmtDur(m) : "Digite os minutos"; };
     $("sSalvar").onclick = ()=>{
       const nome = $("sNome").value.trim(), cat = $("sCat").value.trim() || "Geral", preco = parseFloat($("sPreco").value.replace(",", "."));
       if (!nome) return aviso("Digite o nome do serviço");
       if (isNaN(preco) || preco < 0) return aviso("Confira o valor");
-      const novo = {id: id || novoId("s"), nome, cat, min:+$("sMin").value, preco, ativo:$("sAtivo").classList.contains("on")};
+      const minDig = parseInt($("sMin").value, 10);
+      if (!(minDig >= 5 && minDig <= 600)) return aviso("Digite o tempo em minutos (de 5 a 600). Ex.: 45 ou 90");
+      const novo = {id: id || novoId("s"), nome, cat, min:minDig, preco, ativo:$("sAtivo").classList.contains("on")};
       if (id) Object.assign(servPorId(id), novo); else CFG.servicos.push(novo);
       CFG.profissionais.forEach(p=>{ const tem = p.servicos.includes(novo.id), quer = quem.includes(p.id);
         if (quer && !tem) p.servicos.push(novo.id); if (!quer && tem) p.servicos = p.servicos.filter(x=>x!==novo.id); });
@@ -1354,10 +1373,14 @@ function telaAjustes(){
         <div class="botoes" style="margin-bottom:6px"><label class="btn" style="text-align:center;cursor:pointer"><span id="aCapaTxt">${CFG.capa ? "Trocar foto" : "Adicionar foto"}</span><input type="file" accept="image/*" id="aCapa" style="display:none"></label>
           ${CFG.capa ? `<button class="btn linha" id="aCapaTira">Remover</button>` : ""}</div></div>
       <div class="item" style="display:${ehAtelier() ? "none" : "block"}"><span>Cor de destaque<small>Muda os botões, os destaques e as capas dos profissionais, no painel e na agenda do cliente</small></span>
-        <div class="cores" id="aCores">${CORES.map(c=>`<button style="background:${c}" class="${c===CFG.acento.toUpperCase()?'on':''}" data-cor="${c}"></button>`).join("")}</div>
-        <label class="escolher-cor ${CORES.includes(CFG.acento.toUpperCase()) ? "" : "on"}"><span class="amostra" ${CORES.includes(CFG.acento.toUpperCase()) ? "" : `style="background:${CFG.acento}"`}></span>
-          <span><b>Escolher outra cor</b><small>Toque para abrir a escala de cores</small></span>
-          <input type="color" id="aCorLivre" value="${CFG.acento}"></label>
+        <div class="seletor-cor" id="aSeletor">
+          <label class="rot-cor">Cor</label>
+          <input type="range" min="0" max="360" step="1" id="aMatiz" class="barra-cor barra-matiz">
+          <label class="rot-cor">Tom (mais escuro ← → mais claro)</label>
+          <input type="range" min="18" max="72" step="1" id="aTom" class="barra-cor barra-tom">
+          <div class="cor-escolhida"><span class="amostra-cor" id="aAmostra"></span>
+            <div style="flex:1"><small>Código da cor</small><input id="aHex" maxlength="7" spellcheck="false" autocomplete="off" inputmode="text" placeholder="#B9787A"></div></div>
+        </div>
         <div class="previa-cor" id="aPrevia">${previaCor()}</div></div>
       <div class="item" style="display:block"><span>Visual do sistema<small>Muda o seu painel e a página de agendamento dos clientes. O link continua o mesmo.</small></span>
         <div class="segmento" id="aVisual" style="margin-top:8px"><button data-v="classico" class="${CFG.visual!=='atelier'?'ativo':''}">Clássico (colorido)</button><button data-v="atelier" class="${CFG.visual==='atelier'?'ativo':''}">Atelier (preto e branco)</button></div>
@@ -1375,6 +1398,7 @@ function telaAjustes(){
     <div class="rot">Agendamentos</div>
     <div class="bloco">
       <div class="item"><span>Aceitar manualmente<small>${CFG.precisaAceite ? "Cada pedido espera você aceitar" : "Os horários são confirmados na hora"}</small></span><button class="chave ${CFG.precisaAceite?'on':''}" id="aAceite"></button></div>
+      <div class="item"><span>Enviar comprovante no WhatsApp<small>${CFG.zapAoAceitar !== false ? "Ao aceitar um pedido, abre o WhatsApp do cliente com a confirmação e o link do comprovante. É só tocar em enviar." : "Desligado: use o botão WhatsApp do agendamento quando quiser"}</small></span><button class="chave ${CFG.zapAoAceitar !== false?'on':''}" id="aZapAceite"></button></div>
       <div class="item"><span>Som de novo pedido<small>Toca um aviso e vibra quando chega agendamento (vale para este aparelho)</small></span><button class="chave ${somLigado()?'on':''}" id="aSom"></button></div>
       <div class="item"><span>Testar o som<small>Confira se o volume está alto</small></span><button class="chip" id="aTestarSom">Tocar</button></div>
     </div>
@@ -1425,10 +1449,9 @@ function telaAjustes(){
     if (!(await salvarCfg(v.dataset.v === "atelier" ? "Visual Atelier ativado" : "Visual Clássico ativado"))) CFG.visual = antes;
     aplicarCores(); render(); };
   $("aVisualVer").onclick = ()=> window.open(new URL("atelier.html?loja=" + NEG.slug + "&previa=1", location.href).href, "_blank");
-  $("aCores").onclick = e=>{ const b = e.target.closest("[data-cor]"); if (b) mudarCor(b.dataset.cor, true); };
+  iniciarSeletorCor();
   /* escala de cores: mostra na hora enquanto arrasta, salva quando solta */
-  $("aCorLivre").oninput = e=> mudarCor(e.target.value, false);
-  $("aCorLivre").onchange = e=> mudarCor(e.target.value, true);
+
   const hora = (id, fn) => $(id).onchange = e=>{ if (e.target.value){ fn(e.target.value.slice(0,5)); salvarCfg(); } };
   hora("aAbre", v=>CFG.abre=v); hora("aFecha", v=>CFG.fecha=v); hora("aInt1", v=>CFG.intervalo[0]=v); hora("aInt2", v=>CFG.intervalo[1]=v);
   $("aFechado").onclick = e=>{ const b = e.target.closest("[data-df]"); if (!b) return; const i = +b.dataset.df;
@@ -1439,6 +1462,7 @@ function telaAjustes(){
   $("aSom").onclick = ()=>{ localStorage.setItem("agenda_som", somLigado() ? "0" : "1"); $("aSom").classList.toggle("on", somLigado()); if (somLigado()) tocarSom(); };
   $("aTestarSom").onclick = ()=> tocarSom(true);
   $("aAceite").onclick = ()=>{ CFG.precisaAceite = !CFG.precisaAceite; salvarCfg(); render(); };
+  $("aZapAceite").onclick = ()=>{ CFG.zapAoAceitar = CFG.zapAoAceitar === false; salvarCfg(CFG.zapAoAceitar ? "O WhatsApp vai abrir ao aceitar" : "O WhatsApp não abre mais ao aceitar"); render(); };
   document.querySelectorAll("[data-pg]").forEach(b=>b.onclick = ()=>{
     const id = b.dataset.pg;
     if (CFG.pagamentos.includes(id) && CFG.pagamentos.length === 1) return aviso("Deixe pelo menos uma forma ligada");
@@ -1781,8 +1805,7 @@ function gerarComprovante(d){
     if (i < linhas.length - 1){ c.strokeStyle = "#ECE7E1"; c.lineWidth = 2; c.beginPath(); c.moveTo(56, y - 30); c.lineTo(W - 56, y - 30); c.stroke(); }
   });
   c.fillStyle = "#8A847D"; c.font = "500 20px Manrope, Arial";
-  if (d.clienteNome) c.fillText("Cliente: " + d.clienteNome, 56, H - 70);
-  c.fillText("Agenda online · MANHUB", 56, H - 38);
+  if (d.clienteNome) c.fillText("Cliente: " + d.clienteNome, 56, H - 46);
   return cv.toDataURL("image/png");
 }
 document.addEventListener("click", e=>{
@@ -1803,14 +1826,51 @@ function previaCor(){
     <span class="pv-btn" style="background:${CFG.acento}">Confirmar</span>
     <span class="pv-sel" style="background:${CFG.claro};border-color:${CFG.acento}">Selecionado</span>`;
 }
-function mudarCor(cor, salvar){
+/* ===== seletor de cor (barra + tom + código) ===== */
+function hexParaHsl(hex){
+  let r = parseInt(hex.slice(1,3),16)/255, g = parseInt(hex.slice(3,5),16)/255, b = parseInt(hex.slice(5,7),16)/255;
+  const mx = Math.max(r,g,b), mn = Math.min(r,g,b), l = (mx+mn)/2; let h = 0, s = 0;
+  if (mx !== mn){ const d = mx-mn; s = l > .5 ? d/(2-mx-mn) : d/(mx+mn);
+    h = mx === r ? (g-b)/d + (g < b ? 6 : 0) : mx === g ? (b-r)/d + 2 : (r-g)/d + 4; h *= 60; }
+  return {h, s: s*100, l: l*100};
+}
+function hslParaHex(h, s, l){
+  s /= 100; l /= 100; const k = n => (n + h/30) % 12, a = s * Math.min(l, 1-l);
+  const f = n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n)-3, 9-k(n), 1)))).toString(16).padStart(2,"0");
+  return ("#" + f(0) + f(8) + f(4)).toUpperCase();
+}
+let satCor = 45;
+function iniciarSeletorCor(){
+  if (!$("aMatiz")) return;
+  const hsl = hexParaHsl(CFG.acento); satCor = Math.max(hsl.s, 25);
+  $("aMatiz").value = Math.round(hsl.h); $("aTom").value = Math.min(72, Math.max(18, Math.round(hsl.l)));
+  pintarSeletor(CFG.acento);
+  const daBarra = salvar => mudarCor(hslParaHex(+$("aMatiz").value, satCor, +$("aTom").value), salvar);
+  $("aMatiz").oninput = ()=> daBarra(false); $("aMatiz").onchange = ()=> daBarra(true);
+  $("aTom").oninput = ()=> daBarra(false); $("aTom").onchange = ()=> daBarra(true);
+  $("aHex").oninput = e=>{
+    let v = e.target.value.trim().toUpperCase(); if (v && v[0] !== "#") v = "#" + v;
+    if (/^#[0-9A-F]{6}$/.test(v)){ const h = hexParaHsl(v); satCor = h.s; $("aMatiz").value = Math.round(h.h); $("aTom").value = Math.min(72, Math.max(18, Math.round(h.l))); mudarCor(v, false, true); }
+  };
+  $("aHex").onchange = e=>{
+    let v = e.target.value.trim().toUpperCase(); if (v && v[0] !== "#") v = "#" + v;
+    if (/^#[0-9A-F]{6}$/.test(v)) mudarCor(v, true, true);
+    else { aviso("Código inválido. Use o formato #B9787A"); e.target.value = CFG.acento; }
+  };
+  $("aHex").onkeydown = e=>{ if (e.key === "Enter") e.target.blur(); };
+}
+function pintarSeletor(cor, doHex){
+  if (!$("aAmostra")) return;
+  $("aAmostra").style.background = cor;
+  if (!doHex) $("aHex").value = cor;
+  const h = +$("aMatiz").value;
+  $("aTom").style.background = `linear-gradient(90deg,${hslParaHex(h, satCor, 18)},${hslParaHex(h, satCor, 45)},${hslParaHex(h, satCor, 72)})`;
+}
+function mudarCor(cor, salvar, doHex){
   cor = cor.toUpperCase();
   CFG.acento = cor; CFG.claro = clarear(cor, .88);
   aplicarCores();
-  document.querySelectorAll("#aCores [data-cor]").forEach(b=>b.classList.toggle("on", b.dataset.cor === cor));
-  const lab = document.querySelector(".escolher-cor");
-  if (lab){ lab.classList.toggle("on", !CORES.includes(cor)); lab.querySelector(".amostra").style.background = CORES.includes(cor) ? "" : cor; }
-  if ($("aCorLivre") && $("aCorLivre").value.toUpperCase() !== cor) $("aCorLivre").value = cor.toLowerCase();
+  pintarSeletor(cor, doHex);
   if ($("aPrevia")) $("aPrevia").innerHTML = previaCor();
   if (!salvar) return;
   if (luminancia(cor) > 0.78) aviso("Cor muito clara: o texto branco dos botões pode ficar difícil de ler");
@@ -1865,7 +1925,7 @@ function formProfissional(id){
     <div id="pServs">${CFG.servicos.map(sv=>{ const o = (p.precos||{})[sv.id] || {}; return `<div class="svc-pro ${servs.includes(sv.id)?'on':''}" data-sid="${sv.id}">
       <button class="marcar ${servs.includes(sv.id)?'on':''}" data-ps="${sv.id}"><span class="q">${CHECK}</span>${esc(sv.nome)}<small>${dinheiro(sv.preco)} · ${fmtDur(sv.min)}</small></button>
       <div class="svc-campos"><div><label>Preço desta pessoa (R$)</label><input type="number" inputmode="decimal" min="0" step="0.01" data-pp="${sv.id}" placeholder="${sv.preco}" value="${o.preco ?? ""}"></div>
-        <div><label>Tempo (min)</label><input type="number" inputmode="numeric" min="5" step="5" data-pm="${sv.id}" placeholder="${sv.min}" value="${o.min ?? ""}"></div></div></div>`; }).join("")}</div>
+        <div><label>Tempo (min)</label><input type="number" inputmode="numeric" min="5" max="600" step="1" data-pm="${sv.id}" placeholder="${sv.min}" value="${o.min ?? ""}"></div></div></div>`; }).join("")}</div>
     <div class="bloco" style="margin-top:12px"><div class="item"><span>Aparece na agenda<small>Desligue em férias ou afastamento</small></span><button class="chave ${p.ativo!==false?'on':''}" id="pAtivo"></button></div></div>
     <button class="btn cheio" id="pSalvar">Salvar</button>
     ${id ? `<button class="btn cheio perigo" id="pExcluir">Excluir profissional</button>` : ""}`, ()=>{
