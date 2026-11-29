@@ -846,16 +846,18 @@ document.addEventListener("click", e=>{
   if (st){
     const a = ags.find(x=>x.id === +st.dataset.id); if (!a) return;
     a.status = st.dataset.st;
-    if (a.status === "confirmado" && CFG.zapAoAceitar !== false && a.clienteZap) window.open(linkZap(a.clienteZap, mensagemZap(a)), "_blank");
+    const mandarComprov = a.status === "confirmado" && CFG.zapAoAceitar !== false && a.clienteZap;
     const cli = $("pCorpo") && $("pCorpo").dataset.cli;
     render(); if (cli && $("painel").classList.contains("on")) abrirFicha(cli);
     gravar(sb.from("agendamentos").update({status: a.status, atualizado_em: new Date().toISOString()}).eq("id", a.id),
       {confirmado:"Agendamento aceito", recusado:"Pedido recusado", concluido:"Marcado como concluído", faltou:"Marcado como falta", cancelado:"Agendamento cancelado"}[a.status]);
+    if (mandarComprov) enviarComprovante(a);
     return;
   }
   const z = e.target.closest("[data-zap]");
   if (z){
     const a = ags.find(x=>x.id === +z.dataset.zap); if (!a) return;
+    if (["confirmado","concluido"].includes(a.status)) return enviarComprovante(a);
     window.open(linkZap(a.clienteZap, mensagemZap(a)), "_blank");
   }
 });
@@ -1398,7 +1400,7 @@ function telaAjustes(){
     <div class="rot">Agendamentos</div>
     <div class="bloco">
       <div class="item"><span>Aceitar manualmente<small>${CFG.precisaAceite ? "Cada pedido espera você aceitar" : "Os horários são confirmados na hora"}</small></span><button class="chave ${CFG.precisaAceite?'on':''}" id="aAceite"></button></div>
-      <div class="item"><span>Enviar comprovante no WhatsApp<small>${CFG.zapAoAceitar !== false ? "Ao aceitar um pedido, abre o WhatsApp do cliente com a confirmação e o link do comprovante. É só tocar em enviar." : "Desligado: use o botão WhatsApp do agendamento quando quiser"}</small></span><button class="chave ${CFG.zapAoAceitar !== false?'on':''}" id="aZapAceite"></button></div>
+      <div class="item"><span>Enviar comprovante no WhatsApp<small>${CFG.zapAoAceitar !== false ? "Ao aceitar um pedido, já abre a tela para mandar a imagem do comprovante no WhatsApp do cliente." : "Desligado: use o botão WhatsApp do agendamento quando quiser"}</small></span><button class="chave ${CFG.zapAoAceitar !== false?'on':''}" id="aZapAceite"></button></div>
       <div class="item"><span>Som de novo pedido<small>Toca um aviso e vibra quando chega agendamento (vale para este aparelho)</small></span><button class="chave ${somLigado()?'on':''}" id="aSom"></button></div>
       <div class="item"><span>Testar o som<small>Confira se o volume está alto</small></span><button class="chip" id="aTestarSom">Tocar</button></div>
     </div>
@@ -1810,13 +1812,66 @@ function gerarComprovante(d){
 }
 document.addEventListener("click", e=>{
   const b = e.target.closest("[data-comprov]"); if (!b) return;
-  const a = ags.find(x=>x.id === +b.dataset.comprov); if (!a) return;
-  const url = gerarComprovante({negocio: CFG.nome, acento: CFG.acento, data: a.data, hora: a.hora, dur: a.dur, servicos: a.servicos,
-    proNome: a.proNome, total: a.total, pagamento: a.pagamento, clienteNome: a.clienteNome});
-  abrirPainel("Comprovante", `<img class="comprov" src="${url}" alt="Comprovante">
-    <a class="btn cheio acento" href="${url}" download="comprovante-${a.data}-${a.hora.replace(":","h")}.png" style="display:block;text-align:center;text-decoration:none;margin-top:12px">Baixar imagem</a>
-    <p class="sub" style="font-size:12px;margin-top:8px">Baixe e envie a imagem para o cliente pelo WhatsApp. O cliente também consegue ver o comprovante em "Meus agendamentos".</p>`);
+  const a = ags.find(x=>x.id === +b.dataset.comprov); if (a) enviarComprovante(a);
 });
+function gerarComprovanteAtelier(d){
+  const W = 720, H = 1080, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const c = cv.getContext("2d"), F = "'Plus Jakarta Sans', Inter, Arial";
+  c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
+  c.strokeStyle = "#EAEAEA"; c.lineWidth = 3; c.strokeRect(24, 24, W-48, H-48);
+  c.fillStyle = "#111"; c.fillRect(24, 24, W-48, 150);
+  c.fillStyle = "#A3A3A3"; c.font = `400 17px ${F}`; c.fillText(`${(d.negocio||"").toUpperCase()} • AGENDAMENTO CONFIRMADO`, 60, 82);
+  c.fillStyle = "#fff"; c.font = `300 34px ${F}`; c.fillText("Confirmação de horário", 60, 134);
+  const fim = d.dur ? paraHora(emMin(d.hora) + d.dur) : "";
+  const linhas = [["DIA", dataLonga(d.data)], ["HORÁRIO", d.hora + (fim ? " às " + fim : "")], ["SERVIÇO", (d.servicos||[]).join(" + ")],
+    ["PROFISSIONAL", d.proNome || ""], ["VALOR", dinheiro(d.total)], ["PAGAMENTO", (d.pagamento||"") + " · no dia do atendimento"]];
+  const quebra = (txt, max)=>{ const out = []; let l = ""; String(txt).split(" ").forEach(p=>{ const t = l ? l+" "+p : p; if (c.measureText(t).width > max && l){ out.push(l); l = p; } else l = t; }); out.push(l); return out; };
+  let y = 250;
+  linhas.forEach(([rot, val], i)=>{
+    c.fillStyle = "#737373"; c.font = `400 15px ${F}`; c.fillText(rot, 60, y);
+    c.fillStyle = "#111"; c.font = i === 4 ? `500 30px ${F}` : `400 25px ${F}`;
+    const ls = quebra(val, W - 120).slice(0, 2); ls.forEach((l, j)=>c.fillText(l, 60, y + 36 + j*30));
+    y += 70 + ls.length*30;
+    if (i < linhas.length - 1){ c.strokeStyle = "#F0F0F0"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(60, y-30); c.lineTo(W-60, y-30); c.stroke(); }
+  });
+  c.fillStyle = "#737373"; c.font = `300 18px ${F}`;
+  if (d.clienteNome) c.fillText(`Cliente: ${d.clienteNome}`, 60, H - 60);
+  return cv.toDataURL("image/png");
+}
+
+/* ===== enviar o comprovante (imagem) para o cliente ===== */
+function imagemComprovante(a){
+  const d = {negocio: CFG.nome, acento: CFG.acento, data: a.data, hora: a.hora, dur: a.dur, servicos: a.servicos,
+    proNome: a.proNome, total: a.total, pagamento: a.pagamento, clienteNome: a.clienteNome};
+  return ehAtelier() ? gerarComprovanteAtelier(d) : gerarComprovante(d);
+}
+function enviarComprovante(a){
+  const url = imagemComprovante(a), nomeArq = `comprovante-${a.data}-${a.hora.replace(":","h")}.png`;
+  const curta = `Olá, ${a.clienteNome}! Seu horário está confirmado. Segue o comprovante 😊 — ${CFG.nome}`;
+  let blob = null; fetch(url).then(r=>r.blob()).then(b=>blob = b);
+  const ehCel = matchMedia("(pointer:coarse)").matches;
+  const podeCompart = !!(navigator.canShare && navigator.canShare({files:[new File([new Blob()], "x.png", {type:"image/png"})]}));
+  const podeCopiar = !!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
+  abrirPainel("Enviar comprovante", `<img class="comprov" src="${url}" alt="Comprovante">
+    ${a.clienteZap ? `<p class="sub" style="margin:12px 0 4px">Para: <b>${esc(a.clienteNome)}</b> · ${esc(a.clienteZap)}</p>` : `<p class="sub" style="margin-top:12px">Este cliente não tem WhatsApp cadastrado.</p>`}
+    ${a.clienteZap && podeCopiar && !ehCel ? `<button class="btn cheio acento" id="cpCopiar" style="margin-top:8px">Copiar imagem e abrir a conversa</button>
+      <p class="sub" style="font-size:12px;margin-top:6px">Na conversa que abrir, aperte <b>Ctrl + V</b> e depois <b>Enter</b>. A imagem vai junto.</p>` : ""}
+    ${podeCompart ? `<button class="btn cheio ${ehCel || !podeCopiar ? "acento" : "linha"}" id="cpCompart" style="margin-top:8px">Enviar imagem pelo WhatsApp</button>
+      ${ehCel ? `<p class="sub" style="font-size:12px;margin-top:6px">Escolha <b>WhatsApp</b> e depois a conversa de <b>${esc(a.clienteNome)}</b>.</p>` : ""}` : ""}
+    ${a.clienteZap ? `<button class="btn cheio linha" id="cpTexto" style="margin-top:8px">Enviar só a mensagem (com link)</button>` : ""}
+    <a class="btn cheio linha" href="${url}" download="${nomeArq}" style="display:block;text-align:center;text-decoration:none;margin-top:8px">Baixar imagem</a>`);
+  const pegarBlob = async ()=> blob || (blob = await (await fetch(url)).blob());
+  if ($("cpCopiar")) $("cpCopiar").onclick = async ()=>{
+    try { await navigator.clipboard.write([new ClipboardItem({"image/png": pegarBlob()})]); }
+    catch(e){ aviso("Não consegui copiar a imagem. Use Baixar imagem."); return; }
+    window.open(linkZap(a.clienteZap, curta), "_blank");
+    aviso("Imagem copiada! Na conversa, aperte Ctrl + V e Enter");
+  };
+  if ($("cpCompart")) $("cpCompart").onclick = async ()=>{
+    try { const f = new File([await pegarBlob()], nomeArq, {type:"image/png"}); await navigator.share({files:[f], text: curta}); } catch(e){}
+  };
+  if ($("cpTexto")) $("cpTexto").onclick = ()=> window.open(linkZap(a.clienteZap, mensagemZap(a)), "_blank");
+}
 
 /* ===== cor de destaque ===== */
 function luminancia(hex){ const n = parseInt(hex.slice(1),16); return (0.299*(n>>16) + 0.587*(n>>8&255) + 0.114*(n&255)) / 255; }
