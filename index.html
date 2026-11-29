@@ -509,8 +509,17 @@ const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="
 const SETA_E = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
 const SETA_D = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
 
+/* as capas dos profissionais seguem a cor de destaque do estabelecimento (um tom diferente para cada um) */
+function clarear(hex, p){ const n = parseInt(hex.slice(1),16); const c = [n>>16, n>>8&255, n&255].map(v=>Math.round(v + (255-v)*p)); return "#" + c.map(v=>v.toString(16).padStart(2,"0")).join(""); }
+function escurecer(hex, p){ const n = parseInt(hex.slice(1),16); const c = [n>>16, n>>8&255, n&255].map(v=>Math.round(v*(1-p))); return "#" + c.map(v=>v.toString(16).padStart(2,"0")).join(""); }
+const TONS = [[.15,.35],[.32,.22],[.05,.48],[.24,.4]];
+function coresPro(p){
+  const i = Math.max(0, N.profissionais.indexOf(p)), t = TONS[i % TONS.length];
+  return /^#[0-9a-f]{6}$/i.test(N.acento || "") ? [clarear(N.acento, t[0]), escurecer(N.acento, t[1])] : p.cor;
+}
 function capa(p){
-  return `<div class="capa" style="background:linear-gradient(150deg,${p.cor[0]},${p.cor[1]})">` +
+  const c = coresPro(p);
+  return `<div class="capa" style="background:linear-gradient(150deg,${c[0]},${c[1]})">` +
     (p.foto ? `<img src="${p.foto}" alt="${p.nome}" onerror="this.remove()">` : `<span class="monograma">${p.nome[0]}</span>`) + `</div>`;
 }
 

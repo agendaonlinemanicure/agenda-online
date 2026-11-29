@@ -130,6 +130,17 @@
   .cores{display:flex;gap:10px;flex-wrap:wrap;padding:12px 0}
   .cores button{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--linha)}
   .cores button.on{box-shadow:0 0 0 2px var(--tinta)}
+  .escolher-cor{position:relative;display:flex;align-items:center;gap:12px;border:1.5px solid var(--linha);border-radius:14px;padding:10px 12px;margin:2px 0 12px;cursor:pointer}
+  .escolher-cor.on{border-color:var(--tinta)}
+  .escolher-cor .amostra{width:34px;height:34px;border-radius:50%;flex:none;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)}
+  .escolher-cor b{display:block;font-size:13.5px;font-weight:700}
+  .escolher-cor small{display:block;font-size:12px;color:var(--suave)}
+  .escolher-cor input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:0}
+  .previa-cor{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:12px}
+  .previa-cor span{font-size:12px;font-weight:700;border-radius:10px;padding:8px 12px}
+  .pv-capa{width:40px;height:40px;padding:0!important;display:grid;place-items:center;color:rgba(255,255,255,.85);font-family:var(--serif);font-size:20px!important;font-weight:400!important;border-radius:12px!important}
+  .pv-btn{color:#fff}
+  .pv-sel{border:1.5px solid;color:var(--tinta)}
 
   /* formulários */
   .campo{margin-bottom:12px}
@@ -429,7 +440,13 @@ function aplicarCores(){
 }
 const proPorId = id => CFG.profissionais.find(p=>p.id===id);
 const servPorId = id => CFG.servicos.find(s=>s.id===id);
-function capinha(p){ return `<span class="capinha" style="background:linear-gradient(150deg,${p.cor[0]},${p.cor[1]})">${p.foto ? `<img src="${esc(p.foto)}">` : esc(p.nome[0]||"?")}</span>`; }
+const TONS = [[.15,.35],[.32,.22],[.05,.48],[.24,.4]];
+function coresPro(p){
+  let i = CFG.profissionais.indexOf(p); if (i < 0) i = CFG.profissionais.length;
+  const t = TONS[i % TONS.length];
+  return [clarear(CFG.acento, t[0]), escurecer(CFG.acento, t[1])];
+}
+function capinha(p){ const c = coresPro(p); return `<span class="capinha" style="background:linear-gradient(150deg,${c[0]},${c[1]})">${p.foto ? `<img src="${esc(p.foto)}">` : esc(p.nome[0]||"?")}</span>`; }
 function pill(s){
   return {aguardando:'<span class="status-pill">Aguardando</span>', confirmado:'<span class="status-pill ok">Confirmado</span>',
     concluido:'<span class="status-pill fim">Concluído</span>', cancelado:'<span class="status-pill cancel">Cancelado</span>',
@@ -728,7 +745,6 @@ function telaInicio(){
       <div class="num"><small>Previsto na semana</small><b>${dinheiro(semana.reduce((s,a)=>s+a.total,0))}</b></div>
       <div class="num"><small>Recebido no mês</small><b>${dinheiro(mesFeito)}</b></div>
     </div>
-    ${lista.length ? "" : `<div class="rot">Seu link de agendamento</div>${blocoLink()}`}
     ${(()=>{ const L = lembretesPendentes(); if (!L.length) return "";
       return `<div class="rot">Lembretes para enviar agora</div>` + L.map(({a,tipo})=>`
         <div class="ag"><div class="hr"><b>${a.hora}</b><small>${dataCurta(a.data)}</small></div><div class="meio">
@@ -1178,7 +1194,12 @@ function telaAjustes(){
     <div class="bloco">
       <div class="item"><span>Nome</span><input id="aNome" value="${esc(CFG.nome)}"></div>
       <div class="item"><span>Tipo</span><input id="aRot" value="${esc(CFG.rotulo)}"></div>
-      <div class="item" style="display:block"><span>Cor de destaque</span><div class="cores" id="aCores">${CORES.map(c=>`<button style="background:${c}" class="${c===CFG.acento?'on':''}" data-cor="${c}"></button>`).join("")}</div></div>
+      <div class="item" style="display:block"><span>Cor de destaque<small>Muda os botões, os destaques e as capas dos profissionais, no painel e na agenda do cliente</small></span>
+        <div class="cores" id="aCores">${CORES.map(c=>`<button style="background:${c}" class="${c===CFG.acento.toUpperCase()?'on':''}" data-cor="${c}"></button>`).join("")}</div>
+        <label class="escolher-cor ${CORES.includes(CFG.acento.toUpperCase()) ? "" : "on"}"><span class="amostra" ${CORES.includes(CFG.acento.toUpperCase()) ? "" : `style="background:${CFG.acento}"`}></span>
+          <span><b>Escolher outra cor</b><small>Toque para abrir a escala de cores</small></span>
+          <input type="color" id="aCorLivre" value="${CFG.acento}"></label>
+        <div class="previa-cor" id="aPrevia">${previaCor()}</div></div>
     </div>
 
     <div class="rot">Funcionamento</div>
@@ -1229,7 +1250,10 @@ function telaAjustes(){
   $("btnNovoPro").onclick = ()=> formProfissional();
   const campo = (id, chave) => $(id).onchange = e=>{ const v = e.target.value.trim(); if (!v) return aviso("Não pode ficar vazio"); CFG[chave] = v; salvarCfg(); render(); };
   campo("aNome","nome"); campo("aRot","rotulo");
-  $("aCores").onclick = e=>{ const b = e.target.closest("[data-cor]"); if (!b) return; CFG.acento = b.dataset.cor; CFG.claro = clarear(b.dataset.cor, .88); salvarCfg(); render(); };
+  $("aCores").onclick = e=>{ const b = e.target.closest("[data-cor]"); if (b) mudarCor(b.dataset.cor, true); };
+  /* escala de cores: mostra na hora enquanto arrasta, salva quando solta */
+  $("aCorLivre").oninput = e=> mudarCor(e.target.value, false);
+  $("aCorLivre").onchange = e=> mudarCor(e.target.value, true);
   const hora = (id, fn) => $(id).onchange = e=>{ if (e.target.value){ fn(e.target.value.slice(0,5)); salvarCfg(); } };
   hora("aAbre", v=>CFG.abre=v); hora("aFecha", v=>CFG.fecha=v); hora("aInt1", v=>CFG.intervalo[0]=v); hora("aInt2", v=>CFG.intervalo[1]=v);
   $("aFechado").onclick = e=>{ const b = e.target.closest("[data-df]"); if (!b) return; const i = +b.dataset.df;
@@ -1291,6 +1315,29 @@ function telaAjustes(){
 }
 const FINAIS = ["concluido","cancelado","recusado","faltou"];
 const finalizados = ()=> ags.filter(a=>FINAIS.includes(a.status) || (a.status === "aguardando" && a.data < hojeK()));
+/* ===== cor de destaque ===== */
+function luminancia(hex){ const n = parseInt(hex.slice(1),16); return (0.299*(n>>16) + 0.587*(n>>8&255) + 0.114*(n&255)) / 255; }
+function previaCor(){
+  const c = coresPro(CFG.profissionais[0] || {});
+  return `<span class="pv-capa" style="background:linear-gradient(150deg,${c[0]},${c[1]})">A</span>
+    <span class="pv-btn" style="background:${CFG.acento}">Confirmar</span>
+    <span class="pv-sel" style="background:${CFG.claro};border-color:${CFG.acento}">Selecionado</span>`;
+}
+function mudarCor(cor, salvar){
+  cor = cor.toUpperCase();
+  CFG.acento = cor; CFG.claro = clarear(cor, .88);
+  aplicarCores();
+  document.querySelectorAll("#aCores [data-cor]").forEach(b=>b.classList.toggle("on", b.dataset.cor === cor));
+  const lab = document.querySelector(".escolher-cor");
+  if (lab){ lab.classList.toggle("on", !CORES.includes(cor)); lab.querySelector(".amostra").style.background = CORES.includes(cor) ? "" : cor; }
+  if ($("aCorLivre") && $("aCorLivre").value.toUpperCase() !== cor) $("aCorLivre").value = cor.toLowerCase();
+  if ($("aPrevia")) $("aPrevia").innerHTML = previaCor();
+  if (!salvar) return;
+  if (luminancia(cor) > 0.78) aviso("Cor muito clara: o texto branco dos botões pode ficar difícil de ler");
+  salvarCfg("Cor salva · a agenda do cliente já mudou");
+  document.querySelectorAll("[data-pro] .capinha").forEach((el, i)=>{ const c = coresPro(CFG.profissionais[i]); el.style.background = `linear-gradient(150deg,${c[0]},${c[1]})`; });
+}
+
 function formLembretes(){
   const L = cfgLembrete();
   const exemplo = {clienteNome:"Maria Souza", servicos:[CFG.servicos[0]?.nome || "Serviço"], pro:CFG.profissionais[0]?.id, proNome:CFG.profissionais[0]?.nome || "", data:chaveData(somaDias(hoje0(),1)), hora:"14:00"};
@@ -1325,7 +1372,7 @@ function formProfissional(id){
   let foto = p.foto, enviandoFoto = false, salvo = false;
   const enviadasAgora = [];   // fotos enviadas neste formulário
   abrirPainel(id ? "Editar profissional" : "Novo profissional", `
-    <div class="foto-capa" id="pCapa" style="background:linear-gradient(150deg,${p.cor[0]},${p.cor[1]})">${foto ? `<img src="${esc(foto)}">` : esc(p.nome[0] || "+")}
+    <div class="foto-capa" id="pCapa" style="background:linear-gradient(150deg,${coresPro(p)[0]},${coresPro(p)[1]})">${foto ? `<img src="${esc(foto)}">` : esc(p.nome[0] || "+")}
       <label><span id="pFotoTxt">${foto ? "Trocar foto de capa" : "Adicionar foto de capa"}</span><input type="file" accept="image/*" id="pFoto"></label>
       <button id="pTiraFoto" style="position:absolute;left:10px;bottom:10px;border:0;background:rgba(255,255,255,.92);color:#A33;font-family:var(--sans);font-size:12.5px;font-weight:700;padding:8px 12px;border-radius:12px;${foto ? "" : "display:none"}">Remover foto</button></div>
     <div class="campo"><label>Nome</label><input id="pNome" value="${esc(p.nome)}" placeholder="Como aparece para o cliente"></div>
