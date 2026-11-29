@@ -128,7 +128,28 @@ function telaEntrada(msg){
     ${msg ? `<p class="sub" style="color:#A33">${msg}</p>` : ""}
     <div class="campo"><label>E-mail</label><input id="eEmail" type="email" autocomplete="email"></div>
     <div class="campo"><label>Senha</label><input id="eSenha" type="password" autocomplete="current-password"></div>
-    <button class="btn" id="eEntrar">Entrar</button></div>`;
+    <button class="btn" id="eEntrar">Entrar</button>
+    <button class="btn borda" id="eCriar">Primeiro acesso: criar minha senha</button>
+    <p style="text-align:center;margin-top:16px"><button id="eEsqueci" style="font-size:12.5px;color:var(--suave);text-decoration:underline">Esqueci a senha</button></p>
+    <div id="eMsg"></div></div>`;
+  const volta = location.href.split("#")[0].split("?")[0];
+  $("eCriar").onclick = async ()=>{
+    const email = $("eEmail").value.trim(), senha = $("eSenha").value;
+    if (!email.includes("@")) return aviso("Digite o seu e-mail");
+    if (senha.length < 6) return aviso("Crie uma senha com pelo menos 6 caracteres");
+    $("eCriar").disabled = true;
+    const {data, error} = await sb.auth.signUp({email, password: senha, options:{emailRedirectTo: volta}});
+    $("eCriar").disabled = false;
+    if (error) return aviso(/registered|already/i.test(error.message) ? "Esse e-mail já tem conta. Use Entrar ou Esqueci a senha." : error.message);
+    if (!data.session) $("eMsg").innerHTML = `<p class="sub" style="margin-top:16px;padding:12px;border:1px dashed var(--linha);border-radius:12px">Enviamos um e-mail de confirmação para <b>${esc(email)}</b>. Abra o e-mail, clique no link e depois entre aqui com a senha que você criou.</p>`;
+  };
+  $("eEsqueci").onclick = async ()=>{
+    const email = $("eEmail").value.trim();
+    if (!email.includes("@")) return aviso("Digite o seu e-mail primeiro");
+    const {error} = await sb.auth.resetPasswordForEmail(email, {redirectTo: volta});
+    if (error) return aviso(error.message);
+    $("eMsg").innerHTML = `<p class="sub" style="margin-top:16px;padding:12px;border:1px dashed var(--linha);border-radius:12px">Se esse e-mail tiver conta, enviamos um link para criar uma senha nova.</p>`;
+  };
   const entrar = async ()=>{
     $("eEntrar").disabled = true;
     const {error} = await sb.auth.signInWithPassword({email: $("eEmail").value.trim(), password: $("eSenha").value});
@@ -255,17 +276,31 @@ async function instalarApp(){
 if ("serviceWorker" in navigator) window.addEventListener("load", ()=> navigator.serviceWorker.register("sw.js").catch(()=>{}));
 
 /* ===== início ===== */
+function telaNovaSenha(){
+  $("app").innerHTML = `<div class="entrada"><h1>Nova senha</h1><p class="sub">Digite a senha nova do Painel MANHUB.</p>
+    <div class="campo"><label>Nova senha</label><input id="nSenha" type="password" autocomplete="new-password"></div>
+    <button class="btn" id="nSalvar">Salvar senha</button></div>`;
+  $("nSalvar").onclick = async ()=>{
+    const s = $("nSenha").value; if (s.length < 6) return aviso("A senha precisa ter pelo menos 6 caracteres");
+    const {error} = await sb.auth.updateUser({password: s}); if (error) return aviso(error.message);
+    aviso("Senha alterada"); recuperando = false; USER = null; const {data} = await sb.auth.getSession(); entrou(data.session);
+  };
+}
+let recuperando = false;
+async function entrou(sessao){
+  if (!sessao){ USER = null; const m = msgSaida; msgSaida = ""; return telaEntrada(m); }
+  if (USER && USER.id === sessao.user.id) return;
+  USER = sessao.user;
+  const {data} = await sb.rpc("sou_manhub");
+  if (!data){ msgSaida = "Este e-mail não tem acesso ao Painel MANHUB."; USER = null; return sb.auth.signOut(); }
+  $("app").innerHTML = `<div class="entrada"><p class="sub">Carregando...</p></div>`;
+  carregar();
+}
 sb.auth.onAuthStateChange((ev, sessao)=>{
-  setTimeout(async ()=>{
-    if (!sessao){ USER = null; const m = msgSaida; msgSaida = ""; return telaEntrada(m); }
-    if (USER && USER.id === sessao.user.id) return;
-    USER = sessao.user;
-    const {data} = await sb.rpc("sou_manhub");
-    if (!data){ msgSaida = "Este e-mail não tem acesso ao Painel MANHUB."; USER = null; return sb.auth.signOut(); }
-    $("app").innerHTML = `<div class="entrada"><p class="sub">Carregando...</p></div>`;
-    carregar();
-  }, 0);
-});
+  if (ev === "PASSWORD_RECOVERY"){ recuperando = true; return setTimeout(telaNovaSenha, 0); }
+  if (recuperando) return;
+  setTimeout(()=>entrou(sessao), 0); });
+
 </script>
 </body>
 </html>
