@@ -2,7 +2,7 @@
    - As páginas e ícones ficam guardados para abrir rápido e funcionar sem internet.
    - Os dados (Supabase) NUNCA são guardados: sempre vêm na hora.
    - Ao publicar uma versão nova, troque o número abaixo (v1 -> v2...). */
-const CACHE = "agenda-v2";
+const CACHE = "agenda-v3";
 const ARQUIVOS = [
   "./", "./index.html", "./admin.html", "./manifest-painel.json",
   "./icones/cliente-192.png", "./icones/cliente-512.png", "./icones/cliente-180.png",
@@ -22,9 +22,12 @@ self.addEventListener("fetch", e=>{
   if (url.hostname.endsWith("supabase.co")) return;            // dados sempre ao vivo
   const guardavel = url.origin === location.origin || /jsdelivr\.net|fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if (!guardavel) return;
-  /* primeiro tenta a internet (versão mais nova); sem internet, usa a cópia guardada */
+  /* primeiro tenta a internet (versão mais nova); sem internet, usa a cópia guardada.
+     Arquivos do próprio site sempre perguntam ao servidor se mudaram (no-cache),
+     assim uma atualização aparece na hora, sem esperar o cache do GitHub. */
+  const busca = url.origin === location.origin ? fetch(req.url, {cache: "no-cache", credentials: "same-origin"}) : fetch(req);
   e.respondWith(
-    fetch(req).then(resp=>{
+    busca.then(resp=>{
       if (resp && (resp.ok || resp.type === "opaque")){
         const copia = resp.clone();
         caches.open(CACHE).then(c=>c.put(req, copia));
