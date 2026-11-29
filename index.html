@@ -1061,9 +1061,10 @@ async function iniciar(){
   if (!SLUG){ aplicar(); montarManifest(); return; }      // sem link de loja = demonstração
   if (!sb) return telaErro("Sem conexão", "Não foi possível carregar a agenda. Confira sua internet e recarregue a página.");
   $("nomeNegocio").textContent = "Carregando...";
-  const {data, error} = await sb.from("negocios").select("config").eq("slug", SLUG).maybeSingle();
+  const {data, error} = await sb.rpc("agenda_publica", {p_slug: SLUG});
   if (error) return telaErro("Sem conexão", "Não foi possível carregar a agenda. Confira sua internet e recarregue a página.");
   if (!data || !(data.config.profissionais || []).some(p=>p.ativo !== false)) return telaErro("Agenda não encontrada", "Confira se o link está certo ou fale com o estabelecimento.");
+  if (data.liberada === false){ $("nomeNegocio").textContent = data.config.nome; return telaErro("Agenda indisponível", "No momento esta agenda não está recebendo agendamentos. Fale com o estabelecimento."); }
   CFG = data.config; N = CFG; nichoId = CFG.nicho;
   guardar("ultimaLoja", SLUG);
   aplicar();

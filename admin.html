@@ -323,6 +323,7 @@ let USER = null;       // usuário logado (Supabase Auth)
 let NEG = null;        // {id, slug}
 let CFG = null;        // configuração do estabelecimento
 let ags = [], clientes = [], bloqueios = [];
+let ASS = null;        // assinatura do estabelecimento (plano, teste, pago até)
 let logado = false;
 let aba = "inicio";
 let diaAg = null, proAg = "todos", abaServ = "servicos", buscaCli = "";
@@ -367,6 +368,7 @@ function erroTxt(error){
   if (/rate limit|security purposes/i.test(m)) return "Muitas tentativas. Espere um minuto e tente de novo.";
   if (/fetch|network/i.test(m)) return "Sem conexão com a internet";
   if (/duplicate key|negocios_slug/i.test(m)) return "Esse link já está em uso. Escolha outro.";
+  if (/LIMITE_PLANO:(\d+)/.test(m)) return `Seu plano permite até ${m.match(/LIMITE_PLANO:(\d+)/)[1]} profissional(is) ativo(s). Troque de plano em Ajustes.`;
   return m || "Algo deu errado. Tente de novo.";
 }
 /* apaga fotos do armazenamento (só as que são deste sistema) */
@@ -420,8 +422,10 @@ async function todasLinhas(tabela){
 }
 async function recarregar(){
   try {
-    const [a, c, b] = await Promise.all([todasLinhas("agendamentos"), todasLinhas("clientes"), todasLinhas("bloqueios")]);
+    const [a, c, b, s] = await Promise.all([todasLinhas("agendamentos"), todasLinhas("clientes"), todasLinhas("bloqueios"),
+      sb.from("assinaturas").select("*").eq("negocio_id", NEG.id).maybeSingle()]);
     ags = a.map(deAg); clientes = c.map(deCli); bloqueios = b.map(deBloq);
+    if (!s.error) ASS = s.data;
     checarNovos();
     return true;
   } catch(e){ aviso("Sem conexão: " + erroTxt(e)); return false; }
@@ -429,8 +433,15 @@ async function recarregar(){
 
 async function salvarCfg(msg){
   aplicarCores();
-  const ok = await gravar(sb.from("negocios").update({config: CFG}).eq("id", NEG.id));
-  if (ok && msg !== false) aviso(msg || "Salvo · a agenda já foi atualizada");
+  const {error} = await sb.from("negocios").update({config: CFG}).eq("id", NEG.id);
+  if (error){
+    aviso("Não salvou: " + erroTxt(error));
+    const r = await sb.from("negocios").select("config").eq("id", NEG.id).single();
+    if (!r.error){ CFG = r.data.config; aplicarCores(); render(); }
+    return false;
+  }
+  if (msg !== false) aviso(msg || "Salvo · a agenda já foi atualizada");
+  return true;
 }
 function aplicarCores(){
   if (!CFG) return;
@@ -581,6 +592,7 @@ function telaSetup(){
     const base = JSON.parse(JSON.stringify(NICHOS[nichoSetup]));
     const config = Object.assign(base, {nicho: nichoSetup, nome, precisaAceite:true, pagamentos: PAGAMENTOS.map(p=>p.id), pacotes: [], lembretes:{...LEMBRETE_PADRAO}});
     config.servicos.forEach(s=>s.ativo = true);
+    config.profissionais = config.profissionais.slice(0, 1);   // começa com 1 profissional; dá para adicionar depois
     config.profissionais.forEach(p=>p.ativo = true);
     $("btnCriar").disabled = true;
     const {data, error} = await sb.from("negocios").insert({slug, dono: USER.id, config}).select("id, slug, config").single();
@@ -651,6 +663,8 @@ function iniciar(){
 function render(){
   if (!logado || !$("abas")) return;
   $("nomeNeg").textContent = CFG.nome;
+  if (situacao().tipo === "bloqueada"){ $("abas").style.display = "none"; return telaBloqueada(); }
+  $("abas").style.display = "";
   const pend = meusAgs().filter(a=>a.status==="aguardando").length;
   document.title = (pend ? `(${pend}) ` : "") + `Painel · ${CFG.nome}`;
   $("abas").innerHTML = Object.keys(NOMES_ABA).map(k=>`<button data-aba="${k}" class="${k===aba?'ativo':''}">
@@ -739,6 +753,7 @@ function telaInicio(){
   $("conteudo").innerHTML = `
     <h2 class="titulo">${saud}!</h2>
     <p class="sub">${dataLonga(hojeK())}</p>
+    ${avisoAssinatura()}
     <div class="numeros">
       <div class="num destaque"><small>Atendimentos hoje</small><b>${hoje.filter(a=>a.status!=="aguardando").length}</b></div>
       <div class="num ${pend.length?'alerta':''}"><small>Aguardando você</small><b>${pend.length}</b></div>
@@ -1184,6 +1199,9 @@ function telaAjustes(){
 
     <div class="rot">Seu link de agendamento</div>
     ${blocoLink()}
+
+    <div class="rot">Minha assinatura</div>
+    ${blocoAssinatura()}
     ${instalado() ? "" : `<div class="rot">App</div>${blocoInstalar()}`}
 
     <div class="rot">Profissionais <button id="btnNovoPro">+ Adicionar</button></div>
@@ -1283,6 +1301,7 @@ function telaAjustes(){
     if (!confirmar2x(b, "Tem certeza? Apaga agenda, clientes e horários. Toque de novo")) return;
     b.disabled = true;
     await apagarTodasAsFotos().catch(()=>{});
+    if (temAssinatura()){ const r = await chamarAssinatura({acao:"cancelar"}); if (r.erro){ b.disabled = false; return aviso("Não deu para cancelar a assinatura: " + r.erro); } }
     const {error} = await sb.from("negocios").delete().eq("id", NEG.id);
     if (error){ b.disabled = false; return aviso("Não apagou: " + erroTxt(error)); }
     if (canal) sb.removeChannel(canal);
@@ -1294,6 +1313,7 @@ function telaAjustes(){
     if (!confirmar2x(b, "Tem certeza? Apaga tudo e o seu login. Toque de novo")) return;
     b.disabled = true;
     await apagarTodasAsFotos().catch(()=>{});
+    if (temAssinatura()){ const r = await chamarAssinatura({acao:"cancelar"}); if (r.erro){ b.disabled = false; return aviso("Não deu para cancelar a assinatura: " + r.erro); } }
     const {error} = await sb.rpc("excluir_minha_conta");
     if (error){ b.disabled = false; return aviso("Não apagou: " + erroTxt(error)); }
     await sb.auth.signOut().catch(()=>{});
@@ -1315,6 +1335,175 @@ function telaAjustes(){
 }
 const FINAIS = ["concluido","cancelado","recusado","faltou"];
 const finalizados = ()=> ags.filter(a=>FINAIS.includes(a.status) || (a.status === "aguardando" && a.data < hojeK()));
+/* =========================================================
+   ASSINATURA DA MANHUB (planos por número de profissionais ativos)
+   ========================================================= */
+const PLANOS = {
+  solo:    {nome:"Solo",    max:1, mensal:49.90, anual:499.00},
+  equipe:  {nome:"Equipe",  max:3, mensal:69.90, anual:699.00},
+  estudio: {nome:"Estúdio", max:5, mensal:99.90, anual:999.00}
+};
+const planoPorQtd = n => n <= 1 ? "solo" : n <= 3 ? "equipe" : "estudio";
+const qtdAtivos = ()=> CFG.profissionais.filter(p=>p.ativo!==false).length;
+const temAssinatura = ()=> !!(ASS && ASS.asaas_assinatura && !ASS.cancelada);
+const limitePros = ()=> temAssinatura() ? PLANOS[ASS.plano].max : 5;
+const diasEntre = (a, b)=> Math.round((deChave(b) - deChave(a)) / 864e5);
+const somaDiasK = (k, n)=> chaveData(somaDias(deChave(k), n));
+const preco = (plano, ciclo)=> dinheiro(PLANOS[plano][ciclo]) + (ciclo === "anual" ? "/ano" : "/mês");
+/* situação: teste | ativa | vencida | bloqueada */
+function situacao(){
+  if (!ASS) return {tipo:"ativa"};
+  const hoje = hojeK(), pago = ASS.pago_ate && ASS.pago_ate >= ASS.teste_ate;
+  const base = pago ? ASS.pago_ate : ASS.teste_ate, bloqueio = somaDiasK(base, 5);
+  if (hoje <= base) return pago ? {tipo:"ativa", ate:base} : {tipo:"teste", ate:base, dias:diasEntre(hoje, base)};
+  if (hoje <= bloqueio) return {tipo:"vencida", desde:base, dias:diasEntre(hoje, bloqueio)};
+  return {tipo:"bloqueada", desde:base};
+}
+async function chamarAssinatura(corpo){
+  try {
+    const {data, error} = await sb.functions.invoke("assinatura", {body: corpo});
+    if (error) return {erro: "Sem conexão com a cobrança. Tente de novo."};
+    return data || {erro: "Sem resposta da cobrança"};
+  } catch(e){ return {erro: "Sem conexão com a cobrança. Tente de novo."}; }
+}
+async function recarregarAss(){ const r = await sb.from("assinaturas").select("*").eq("negocio_id", NEG.id).maybeSingle(); if (!r.error) ASS = r.data; }
+
+function textoSituacao(){
+  const s = situacao();
+  if (s.tipo === "teste") return `<span class="status-pill">Teste grátis</span><small>até ${dataCurta(s.ate)} · ${s.dias === 0 ? "termina hoje" : `falta${s.dias>1?"m":""} ${s.dias} dia${s.dias>1?"s":""}`}</small>`;
+  if (s.tipo === "ativa") return `<span class="status-pill ok">${ASS && ASS.cancelada ? "Cancelada" : "Em dia"}</span><small>${ASS && ASS.pago_ate ? `paga até ${dataCurta(ASS.pago_ate)}` : ""}</small>`;
+  if (s.tipo === "vencida") return `<span class="status-pill cancel">Vencida</span><small>bloqueia em ${s.dias} dia${s.dias!==1?"s":""}</small>`;
+  return `<span class="status-pill cancel">Bloqueada</span>`;
+}
+function blocoAssinatura(){
+  const qtd = qtdAtivos(), tem = temAssinatura();
+  const plano = tem ? ASS.plano : planoPorQtd(qtd), ciclo = tem ? ASS.ciclo : "mensal";
+  return `<div class="bloco">
+    <div class="item"><span>Plano<small>${tem ? `${PLANOS[plano].nome} · até ${PLANOS[plano].max} profissional${PLANOS[plano].max>1?"is":""}` : "Ao assinar, o plano segue o número de profissionais ativos"}</small></span>
+      <b style="font-size:14px;text-align:right">${PLANOS[plano].nome}<br><small style="font-weight:600;color:var(--suave)">${preco(plano, ciclo)}</small></b></div>
+    <div class="item"><span>Situação</span><span style="text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px">${textoSituacao()}</span></div>
+    <div class="item"><span>Profissionais ativos</span><b style="font-size:14px">${qtd} de ${limitePros()}</b></div>
+  </div>
+  ${tem ? `<div class="botoes"><button class="btn" data-ass="pagar">Ver fatura</button><button class="btn linha" data-ass="plano">Trocar de plano</button></div>
+     <button class="btn cheio perigo" data-ass="cancelar" style="margin-top:0">Cancelar assinatura</button>`
+   : `<button class="btn cheio acento" data-ass="assinar">Assinar agora</button>`}`;
+}
+function avisoAssinatura(){
+  const s = situacao();
+  if (s.tipo === "teste" && s.dias > 3) return "";
+  if (s.tipo === "ativa") return "";
+  const txt = s.tipo === "teste" ? `Seu teste grátis termina ${s.dias === 0 ? "hoje" : `em ${s.dias} dia${s.dias>1?"s":""}`}. Assine para não perder a agenda.`
+    : `Sua assinatura venceu. A agenda será bloqueada em ${s.dias} dia${s.dias!==1?"s":""}.`;
+  return `<div class="ag" style="display:block;border-color:var(--acento);background:var(--acento-claro)"><b>${txt}</b>
+    <div class="acoes"><button class="sim" data-ass="${temAssinatura() ? "pagar" : "assinar"}">${temAssinatura() ? "Pagar agora" : "Assinar agora"}</button></div></div>`;
+}
+function telaBloqueada(){
+  $("conteudo").innerHTML = `
+    <h2 class="titulo">Agenda bloqueada</h2>
+    <p class="sub">${temAssinatura() ? "A mensalidade venceu e não foi paga." : "O teste grátis terminou."} Enquanto isso, seus clientes não conseguem agendar.
+      Assim que o pagamento for confirmado, tudo volta a funcionar sozinho, e seus dados continuam guardados.</p>
+    ${blocoAssinatura()}
+    <button class="btn cheio linha" id="bqSair" style="margin-top:10px">Sair do painel</button>`;
+  $("bqSair").onclick = ()=> sb.auth.signOut();
+}
+document.addEventListener("click", e=>{
+  const b = e.target.closest("[data-ass]"); if (!b) return;
+  const acao = b.dataset.ass;
+  if (acao === "assinar") formAssinar();
+  if (acao === "pagar") verFatura();
+  if (acao === "plano") formTrocarPlano();
+  if (acao === "cancelar") cancelarAssinatura(b);
+});
+function avisoLimite(qtd){
+  if (qtd > 5) return aviso("Mais de 5 profissionais ativos: fale com a MANHUB");
+  formTrocarPlano(planoPorQtd(qtd), `Para ter ${qtd} profissionais ativos, mude para o plano ${PLANOS[planoPorQtd(qtd)].nome}. Depois salve o profissional de novo.`);
+}
+function mascaraDoc(e){
+  let v = e.target.value.replace(/\D/g,"").slice(0,14);
+  if (v.length > 11) v = v.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{0,2}).*/, "$1.$2.$3/$4-$5");
+  else if (v.length > 9) v = v.replace(/^(\d{3})(\d{3})(\d{3})(\d{0,2}).*/, "$1.$2.$3-$4");
+  e.target.value = v;
+}
+function formAssinar(){
+  const qtd = qtdAtivos(), plano = planoPorQtd(qtd);
+  if (qtd > 5) return aviso("Mais de 5 profissionais ativos: fale com a MANHUB");
+  const vence = ASS && ASS.teste_ate > hojeK() ? ASS.teste_ate : hojeK();
+  let ciclo = "mensal", forma = "UNDEFINED";
+  abrirPainel("Assinar", `
+    <div class="bloco" style="padding:14px 16px;margin-bottom:14px"><b style="font-size:16px">Plano ${PLANOS[plano].nome}</b>
+      <p class="sub" style="margin:4px 0 0">${qtd} profissional${qtd>1?"is":""} ativo${qtd>1?"s":""} · até ${PLANOS[plano].max} no plano</p></div>
+    <div class="rot" style="margin-top:0">Como prefere pagar</div>
+    <div class="segmento" id="asCiclo"><button data-c="mensal" class="ativo">Mensal · ${preco(plano,"mensal")}</button><button data-c="anual">Anual · ${preco(plano,"anual")}</button></div>
+    <p class="sub" style="margin-top:-8px;font-size:12px">No anual você paga 10 meses e usa 12.</p>
+    <div id="asForma">
+      <button class="marcar on" data-f="UNDEFINED"><span class="q">${CHECK}</span>Pix ou boleto<small>fatura todo ${"mês"}</small></button>
+      <button class="marcar" data-f="CREDIT_CARD"><span class="q">${CHECK}</span>Cartão de crédito<small>cobra sozinho</small></button>
+    </div>
+    <div class="rot">Dados para a cobrança</div>
+    <div class="campo"><label>Nome completo ou razão social</label><input id="asNome" autocomplete="name"></div>
+    <div class="campo"><label>CPF ou CNPJ</label><input id="asDoc" inputmode="numeric" placeholder="Só números"></div>
+    <div class="campo"><label>WhatsApp</label><input id="asZap" type="tel" placeholder="(00) 00000-0000"></div>
+    <p class="sub" style="font-size:12.5px">A primeira cobrança vence em <b>${dataCurta(vence)}</b>${vence > hojeK() ? " (fim do teste grátis)" : ""}. A cobrança é feita pela MANHUB através do Asaas.</p>
+    <button class="btn cheio acento" id="asOk">Confirmar assinatura</button>`, ()=>{
+    $("asCiclo").onclick = e=>{ const b = e.target.closest("[data-c]"); if (!b) return; ciclo = b.dataset.c; $("asCiclo").querySelectorAll("button").forEach(x=>x.classList.toggle("ativo", x===b)); };
+    $("asForma").onclick = e=>{ const b = e.target.closest("[data-f]"); if (!b) return; forma = b.dataset.f; $("asForma").querySelectorAll("[data-f]").forEach(x=>x.classList.toggle("on", x===b)); };
+    $("asDoc").oninput = mascaraDoc; $("asZap").oninput = mascaraZap;
+    $("asOk").onclick = async ()=>{
+      const nome = $("asNome").value.trim(), doc = $("asDoc").value.replace(/\D/g,"");
+      if (nome.length < 3) return aviso("Digite o nome ou a razão social");
+      if (doc.length !== 11 && doc.length !== 14) return aviso("Confira o CPF ou CNPJ");
+      $("asOk").disabled = true; $("asOk").textContent = "Criando assinatura...";
+      const r = await chamarAssinatura({acao:"assinar", ciclo, forma, nome, cpfCnpj: doc, telefone: $("asZap").value});
+      if (r.erro){ $("asOk").disabled = false; $("asOk").textContent = "Confirmar assinatura"; return aviso(r.erro); }
+      await recarregarAss(); render();
+      mostrarFatura(r.fatura, "Assinatura criada! 🎉");
+    };
+  });
+}
+function mostrarFatura(f, titulo){
+  abrirPainel(titulo || "Fatura", f ? `
+    <div class="bloco" style="padding:6px 16px">
+      <div class="item"><span>Valor</span><b>${dinheiro(f.valor)}</b></div>
+      <div class="item"><span>Vencimento</span><b>${dataCurta(f.vencimento)}</b></div>
+      <div class="item"><span>Situação</span>${f.situacao === "OVERDUE" ? '<span class="status-pill cancel">Vencida</span>' : '<span class="status-pill">Aguardando pagamento</span>'}</div>
+    </div>
+    <p class="sub">Na página da fatura você escolhe pagar por Pix, boleto ou cartão. A confirmação chega aqui sozinha.</p>
+    <a class="btn cheio acento" href="${esc(f.url)}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">Abrir fatura para pagar</a>`
+    : `<p class="sub">Nenhuma fatura em aberto agora. Tudo certo! ✨</p>`);
+}
+async function verFatura(){
+  abrirPainel("Fatura", `<p class="sub">Buscando sua fatura...</p>`);
+  const r = await chamarAssinatura({acao:"status"});
+  if (r.erro){ fecharPainel(); return aviso(r.erro); }
+  mostrarFatura(r.fatura);
+}
+function formTrocarPlano(sugerido, msg){
+  if (!temAssinatura()) return aviso("No teste grátis você pode ter até 5 profissionais ativos");
+  const qtd = qtdAtivos(); let escolhido = sugerido || ASS.plano;
+  abrirPainel("Trocar de plano", `
+    ${msg ? `<p class="sub" style="color:var(--tinta);font-weight:600">${msg}</p>` : `<p class="sub">Você tem ${qtd} profissional${qtd>1?"is":""} ativo${qtd>1?"s":""}. O valor novo vale a partir da próxima fatura.</p>`}
+    <div id="tpLista">${Object.entries(PLANOS).map(([k,p])=>`<button class="marcar ${k===escolhido?'on':''}" data-p="${k}" ${p.max < qtd ? "disabled style='opacity:.4'" : ""}>
+      <span class="q">${CHECK}</span>${p.nome} · até ${p.max}${k===ASS.plano ? " (atual)" : ""}<small>${preco(k, ASS.ciclo)}</small></button>`).join("")}</div>
+    <button class="btn cheio acento" id="tpOk" style="margin-top:8px">Mudar plano</button>`, ()=>{
+    $("tpLista").onclick = e=>{ const b = e.target.closest("[data-p]"); if (!b || b.disabled) return; escolhido = b.dataset.p; $("tpLista").querySelectorAll("[data-p]").forEach(x=>x.classList.toggle("on", x===b)); };
+    $("tpOk").onclick = async ()=>{
+      if (escolhido === ASS.plano) return fecharPainel();
+      $("tpOk").disabled = true; $("tpOk").textContent = "Mudando...";
+      const r = await chamarAssinatura({acao:"trocar_plano", plano: escolhido});
+      if (r.erro){ $("tpOk").disabled = false; $("tpOk").textContent = "Mudar plano"; return aviso(r.erro); }
+      await recarregarAss(); fecharPainel(); render(); aviso(`Plano ${PLANOS[escolhido].nome} ativado`);
+    };
+  });
+}
+async function cancelarAssinatura(b){
+  if (!confirmar2x(b, "Toque de novo para cancelar a assinatura")) return;
+  b.disabled = true;
+  const r = await chamarAssinatura({acao:"cancelar"});
+  if (r.erro){ b.disabled = false; return aviso(r.erro); }
+  await recarregarAss(); render();
+  aviso(ASS && ASS.pago_ate ? `Assinatura cancelada. A agenda funciona até ${dataCurta(ASS.pago_ate)}.` : "Assinatura cancelada");
+}
+
 /* ===== cor de destaque ===== */
 function luminancia(hex){ const n = parseInt(hex.slice(1),16); return (0.299*(n>>16) + 0.587*(n>>8&255) + 0.114*(n&255)) / 255; }
 function previaCor(){
@@ -1425,6 +1614,8 @@ function formProfissional(id){
       if (!nome) return aviso("Digite o nome");
       if (!servs.length) return aviso("Marque pelo menos um serviço");
       const novo = {...p, id: id || novoId("p"), nome, esp:$("pEsp").value.trim() || "Profissional", bio:$("pBio").value.trim(), foto, folga:[...folga].sort(), servicos:[...servs], ativo:$("pAtivo").classList.contains("on")};
+      const depois = (id ? CFG.profissionais.map(x=>x.id===id ? novo : x) : [...CFG.profissionais, novo]).filter(x=>x.ativo!==false).length;
+      if (novo.ativo && depois > limitePros()) return avisoLimite(depois);
       apagarFotos([p.foto, ...enviadasAgora].filter(u=>u && u !== foto));   // fotos que deixaram de ser usadas
       salvo = true;
       if (id) Object.assign(p, novo); else CFG.profissionais.push(novo);
