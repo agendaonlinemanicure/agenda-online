@@ -1503,13 +1503,15 @@ const PLANOS = {
 const planoPorQtd = n => n <= 1 ? "solo" : n <= 3 ? "equipe" : "estudio";
 const qtdAtivos = ()=> CFG.profissionais.filter(p=>p.ativo!==false).length;
 const temAssinatura = ()=> !!(ASS && ASS.asaas_assinatura && !ASS.cancelada);
-const limitePros = ()=> temAssinatura() ? PLANOS[ASS.plano].max : 5;
+const cortesiaAtiva = ()=> !!(ASS && ASS.cortesia && (!ASS.cortesia_ate || hojeK() <= ASS.cortesia_ate));
+const limitePros = ()=> (temAssinatura() || cortesiaAtiva()) ? PLANOS[ASS.plano].max : 5;
 const diasEntre = (a, b)=> Math.round((deChave(b) - deChave(a)) / 864e5);
 const somaDiasK = (k, n)=> chaveData(somaDias(deChave(k), n));
 const preco = (plano, ciclo)=> dinheiro(PLANOS[plano][ciclo]) + (ciclo === "anual" ? "/ano" : "/mês");
 /* situação: teste | ativa | vencida | bloqueada */
 function situacao(){
   if (!ASS) return {tipo:"ativa"};
+  if (cortesiaAtiva()) return {tipo:"cortesia", ate: ASS.cortesia_ate};
   const hoje = hojeK(), pago = ASS.pago_ate && ASS.pago_ate >= ASS.teste_ate;
   const base = pago ? ASS.pago_ate : ASS.teste_ate, bloqueio = somaDiasK(base, 5);
   if (hoje <= base) return pago ? {tipo:"ativa", ate:base} : {tipo:"teste", ate:base, dias:diasEntre(hoje, base)};
@@ -1528,12 +1530,17 @@ async function recarregarAss(){ const r = await sb.from("assinaturas").select("*
 function textoSituacao(){
   const s = situacao();
   if (s.tipo === "teste") return `<span class="status-pill">Teste grátis</span><small>até ${dataCurta(s.ate)} · ${s.dias === 0 ? "termina hoje" : `falta${s.dias>1?"m":""} ${s.dias} dia${s.dias>1?"s":""}`}</small>`;
+  if (s.tipo === "cortesia") return `<span class="status-pill ok">Cortesia</span><small>${s.ate ? `liberado até ${dataCurta(s.ate)}` : "sem prazo para acabar"}</small>`;
   if (s.tipo === "ativa") return `<span class="status-pill ok">${ASS && ASS.cancelada ? "Cancelada" : "Em dia"}</span><small>${ASS && ASS.pago_ate ? `paga até ${dataCurta(ASS.pago_ate)}` : ""}</small>`;
   if (s.tipo === "vencida") return `<span class="status-pill cancel">Vencida</span><small>bloqueia em ${s.dias} dia${s.dias!==1?"s":""}</small>`;
   return `<span class="status-pill cancel">Bloqueada</span>`;
 }
 function blocoAssinatura(){
   const qtd = qtdAtivos(), tem = temAssinatura();
+  if (cortesiaAtiva()) return `<div class="bloco">
+    <div class="item"><span>Plano<small>Liberado pela MANHUB, sem cobrança</small></span><b style="font-size:14px">${PLANOS[ASS.plano].nome}</b></div>
+    <div class="item"><span>Situação</span><span style="text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px">${textoSituacao()}</span></div>
+    <div class="item"><span>Profissionais ativos</span><b style="font-size:14px">${qtd} de ${limitePros()}</b></div></div>`;
   const plano = tem ? ASS.plano : planoPorQtd(qtd), ciclo = tem ? ASS.ciclo : "mensal";
   return `<div class="bloco">
     <div class="item"><span>Plano<small>${tem ? `${PLANOS[plano].nome} · até ${PLANOS[plano].max} profissional${PLANOS[plano].max>1?"is":""}` : "Ao assinar, o plano segue o número de profissionais ativos"}</small></span>
@@ -1548,7 +1555,7 @@ function blocoAssinatura(){
 function avisoAssinatura(){
   const s = situacao();
   if (s.tipo === "teste" && s.dias > 3) return "";
-  if (s.tipo === "ativa") return "";
+  if (s.tipo === "ativa" || s.tipo === "cortesia") return "";
   const txt = s.tipo === "teste" ? `Seu teste grátis termina ${s.dias === 0 ? "hoje" : `em ${s.dias} dia${s.dias>1?"s":""}`}. Assine para não perder a agenda.`
     : `Sua assinatura venceu. A agenda será bloqueada em ${s.dias} dia${s.dias!==1?"s":""}.`;
   return `<div class="ag" style="display:block;border-color:var(--acento);background:var(--acento-claro)"><b>${txt}</b>

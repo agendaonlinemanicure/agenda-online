@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Painel MANHUB · Agenda online</title>
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/png" href="icones/atelier-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--tinta:#111;--suave:#737373;--claro:#A3A3A3;--linha:#EAEAEA;--sup:#FAFAFA;--fundo:#F4F4F5}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Plus Jakarta Sans',Arial,sans-serif;font-weight:400;color:var(--tinta);background:var(--fundo);letter-spacing:-.01em}
+  button,input,select,textarea{font-family:inherit;font-size:14px;color:inherit}
+  button{cursor:pointer;background:none;border:0}
+  .app{max-width:980px;margin:0 auto;min-height:100vh;background:#fff;border-left:1px solid #E4E4E7;border-right:1px solid #E4E4E7}
+  .topo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 22px;border-bottom:1px solid var(--linha);position:sticky;top:0;background:rgba(255,255,255,.96);z-index:5}
+  .marca{display:flex;align-items:center;gap:10px}
+  .marca img{width:34px;height:34px;border-radius:10px}
+  .marca small{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--suave)}
+  .marca b{font-size:16px;font-weight:500}
+  .conteudo{padding:20px 22px 60px}
+  h1{font-size:26px;font-weight:300;letter-spacing:-.02em;margin-bottom:4px}
+  .sub{font-size:13px;color:var(--suave);margin-bottom:18px;line-height:1.5}
+  .nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:20px}
+  .num{border:1px solid var(--linha);border-radius:16px;padding:14px}
+  .num small{font-size:11.5px;color:var(--suave)}
+  .num b{display:block;font-size:22px;font-weight:500;margin-top:4px}
+  .num.preto{background:#111;color:#fff;border-color:#111}.num.preto small{color:rgba(255,255,255,.65)}
+  .filtros{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .chip{padding:7px 13px;border-radius:20px;border:1px solid var(--linha);font-size:12.5px;color:var(--suave);background:#fff}
+  .chip.on{background:#111;border-color:#111;color:#fff}
+  .busca{flex:1;min-width:200px;padding:9px 14px;border-radius:20px;border:1px solid var(--linha);outline:none}
+  .busca:focus{border-color:#111}
+  .salao{border:1px solid var(--linha);border-radius:18px;padding:16px;margin-bottom:10px}
+  .salao .l1{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .salao b{font-size:15px;font-weight:500}
+  .salao .meta{font-size:12.5px;color:var(--suave);margin-top:3px;line-height:1.6;word-break:break-all}
+  .salao .info{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .salao .info span{font-size:11.5px;padding:4px 9px;border-radius:10px;background:var(--sup);border:1px solid var(--linha)}
+  .salao .acoes{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+  .salao .acoes button,.salao .acoes a{padding:8px 13px;border-radius:20px;border:1px solid var(--linha);font-size:12px;background:#fff;text-decoration:none;color:var(--tinta)}
+  .salao .acoes .preto{background:#111;color:#fff;border-color:#111}
+  .salao .acoes .perigo{color:#A33;border-color:#E8CACA}
+  .salao .obs{font-size:12px;color:var(--suave);margin-top:8px;font-style:italic}
+  .pill{font-size:11px;padding:4px 10px;border-radius:20px;white-space:nowrap;flex:none}
+  .p-pago{background:#111;color:#fff}.p-teste{background:#F1E9D8;color:#6B5B3E}.p-cortesia{background:#E6F2EA;color:#2D7A4A}
+  .p-vencida{background:#FBF1DC;color:#9A6B12}.p-bloq{background:#F5E6E6;color:#A33}
+  .vazio{text-align:center;padding:30px;border:1px dashed var(--linha);border-radius:16px;color:var(--suave);font-size:13px}
+  .entrada{max-width:380px;margin:0 auto;padding:60px 24px}
+  .campo{margin-bottom:12px}
+  .campo label{display:block;font-size:12px;color:var(--suave);margin-bottom:5px}
+  .campo input,.campo select,.campo textarea{width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--linha);outline:none;background:#fff;resize:none}
+  .campo input:focus,.campo select:focus,.campo textarea:focus{border-color:#111}
+  .btn{display:block;width:100%;padding:13px;border-radius:30px;background:#111;color:#fff;font-size:13.5px;font-weight:500;text-align:center}
+  .btn.borda{background:#fff;color:#111;border:1px solid #111;margin-top:8px}
+  .btn:disabled{opacity:.5}
+  .sair{padding:8px 14px;border-radius:20px;border:1px solid var(--linha);font-size:12.5px}
+  .opcoes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+  .opcoes button{padding:10px 6px;border-radius:12px;border:1px solid var(--linha);font-size:12.5px;text-align:center;background:#fff}
+  .opcoes button small{display:block;font-size:11px;color:var(--suave);margin-top:2px}
+  .opcoes button.on{border-color:#111;box-shadow:0 0 0 1px #111}
+  .opcoes.duas{grid-template-columns:1fr 1fr}
+  .fundo{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+  .fundo.on{display:flex}
+  .janela{background:#fff;border-radius:22px;width:100%;max-width:420px;max-height:92vh;overflow-y:auto;padding:20px}
+  .janela h3{font-size:19px;font-weight:400;margin-bottom:2px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;border-radius:20px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:30;max-width:90%;text-align:center}
+  .toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div class="fundo" id="fundo"><div class="janela" id="janela"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* =========================================================
+   PAINEL MANHUB — só para administradores da MANHUB
+   (a permissão é conferida no banco: tabela manhub_admins)
+   ========================================================= */
+const SUPA_URL = "https://snmuebtfqdschtezlaqd.supabase.co";
+const SUPA_KEY = "sb_publishable_20mvejAtCms8qApGF_hPNg_fwF0JSZf";
+const sb = window.supabase.createClient(SUPA_URL, SUPA_KEY);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const dinheiro = v => "R$ " + Number(v||0).toFixed(2).replace(".", ",");
+const PLANOS = {solo:{nome:"Solo", max:1, mensal:49.90, anual:499}, equipe:{nome:"Equipe", max:3, mensal:69.90, anual:699}, estudio:{nome:"Estúdio", max:5, mensal:99.90, anual:999}};
+const hojeK = ()=>{ const d = new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const somaDiasK = (k, n)=>{ const [a,m,d] = k.split("-").map(Number), x = new Date(a, m-1, d + n); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); };
+const dataBr = k => k ? k.slice(0,10).split("-").reverse().join("/") : "";
+let saloes = [], filtro = "todos", busca = "", USER = null, msgSaida = "";
+
+let tAviso;
+function aviso(m){ const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tAviso); tAviso = setTimeout(()=>t.classList.remove("on"), 3200); }
+function abrir(html){ $("janela").innerHTML = html; $("fundo").classList.add("on"); }
+function fechar(){ $("fundo").classList.remove("on"); }
+$("fundo").onclick = e=>{ if (e.target === $("fundo")) fechar(); };
+
+/* situação de cada salão (mesma regra do sistema) */
+function situacao(s){
+  const hoje = hojeK();
+  if (s.cortesia && (!s.cortesia_ate || hoje <= s.cortesia_ate)) return {tipo:"cortesia", txt: s.cortesia_ate ? `Cortesia até ${dataBr(s.cortesia_ate)}` : "Cortesia (sem prazo)"};
+  if (!s.teste_ate) return {tipo:"teste", txt:"Sem assinatura"};
+  const pago = s.pago_ate && s.pago_ate >= s.teste_ate, base = pago ? s.pago_ate : s.teste_ate;
+  if (hoje <= base) return pago ? {tipo:"pago", txt:`Pagando · até ${dataBr(base)}`} : {tipo:"teste", txt:`Teste até ${dataBr(base)}`};
+  if (hoje <= somaDiasK(base, 5)) return {tipo:"vencida", txt:`Vencida desde ${dataBr(base)}`};
+  return {tipo:"bloq", txt:`Bloqueada desde ${dataBr(somaDiasK(base, 6))}`};
+}
+const CLASSE = {pago:"p-pago", teste:"p-teste", cortesia:"p-cortesia", vencida:"p-vencida", bloq:"p-bloq"};
+
+/* ===== entrada ===== */
+function telaEntrada(msg){
+  $("app").innerHTML = `<div class="entrada">
+    <p style="font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--suave)">Agenda online</p>
+    <h1>Painel MANHUB</h1><p class="sub">Área restrita da MANHUB. Entre com o seu e-mail de administrador.</p>
+    ${msg ? `<p class="sub" style="color:#A33">${msg}</p>` : ""}
+    <div class="campo"><label>E-mail</label><input id="eEmail" type="email" autocomplete="email"></div>
+    <div class="campo"><label>Senha</label><input id="eSenha" type="password" autocomplete="current-password"></div>
+    <button class="btn" id="eEntrar">Entrar</button></div>`;
+  const entrar = async ()=>{
+    $("eEntrar").disabled = true;
+    const {error} = await sb.auth.signInWithPassword({email: $("eEmail").value.trim(), password: $("eSenha").value});
+    $("eEntrar").disabled = false;
+    if (error) aviso(/invalid/i.test(error.message) ? "E-mail ou senha incorretos" : error.message);
+  };
+  $("eEntrar").onclick = entrar;
+  $("eSenha").onkeydown = e=>{ if (e.key === "Enter") entrar(); };
+}
+
+/* ===== painel ===== */
+async function carregar(){
+  const {data, error} = await sb.rpc("manhub_listar");
+  if (error){
+    if (/permiss/i.test(error.message)){ msgSaida = "Este e-mail não tem acesso ao Painel MANHUB."; USER = null; return sb.auth.signOut(); }
+    return aviso("Não foi possível carregar: " + error.message);
+  }
+  saloes = data || []; desenhar();
+}
+function desenhar(){
+  const lista = saloes.map(s=>({...s, sit: situacao(s)}));
+  const conta = t => lista.filter(s=>s.sit.tipo === t).length;
+  const receita = lista.filter(s=>s.sit.tipo === "pago" && s.plano).reduce((t,s)=>t + (s.ciclo === "anual" ? PLANOS[s.plano].anual/12 : PLANOS[s.plano].mensal), 0);
+  const q = busca.toLowerCase();
+  const vis = lista.filter(s=>(filtro === "todos" || s.sit.tipo === filtro || (filtro === "vencida" && s.sit.tipo === "bloq"))
+    && (!q || [s.nome, s.slug, s.email, s.tipo].join(" ").toLowerCase().includes(q)));
+  $("app").innerHTML = `
+    <header class="topo"><div class="marca"><img src="icones/atelier-192.png" alt=""><div><small>Agenda online</small><b>Painel MANHUB</b></div></div>
+      <button class="sair" id="bSair">Sair</button></header>
+    <main class="conteudo">
+      <h1>Estabelecimentos</h1><p class="sub">Todos os salões que usam a agenda. Aqui você acompanha quem paga e libera cortesias.</p>
+      <div class="nums">
+        <div class="num preto"><small>Receita por mês (estimada)</small><b>${dinheiro(receita)}</b></div>
+        <div class="num"><small>Total de salões</small><b>${lista.length}</b></div>
+        <div class="num"><small>Pagando</small><b>${conta("pago")}</b></div>
+        <div class="num"><small>Em teste grátis</small><b>${conta("teste")}</b></div>
+        <div class="num"><small>Cortesia</small><b>${conta("cortesia")}</b></div>
+        <div class="num"><small>Vencidos / bloqueados</small><b>${conta("vencida") + conta("bloq")}</b></div>
+      </div>
+      <div class="filtros" id="filtros">
+        ${[["todos","Todos"],["pago","Pagando"],["teste","Teste"],["cortesia","Cortesia"],["vencida","Vencidos"]].map(([k,t])=>`<button class="chip ${k===filtro?'on':''}" data-f="${k}">${t}</button>`).join("")}
+        <input class="busca" id="busca" placeholder="Buscar por nome, link ou e-mail" value="${esc(busca)}">
+      </div>
+      <div id="lista">${vis.length ? vis.map(cartao).join("") : `<div class="vazio">Nenhum estabelecimento aqui.</div>`}</div>
+    </main>`;
+  $("bSair").onclick = ()=> sb.auth.signOut();
+  $("filtros").onclick = e=>{ const b = e.target.closest("[data-f]"); if (b){ filtro = b.dataset.f; desenhar(); } };
+  $("busca").oninput = e=>{ busca = e.target.value; const p = e.target.selectionStart; desenhar(); $("busca").focus(); $("busca").setSelectionRange(p, p); };
+}
+function cartao(s){
+  const link = new URL("./?loja=" + s.slug, location.href).href;
+  return `<div class="salao">
+    <div class="l1"><div><b>${esc(s.nome || s.slug)}</b><div class="meta">${esc(s.tipo || "")} · ${esc(s.email)}<br>${esc(link)}</div></div>
+      <span class="pill ${CLASSE[s.sit.tipo]}">${s.sit.txt}</span></div>
+    <div class="info">
+      <span>Plano ${PLANOS[s.plano] ? PLANOS[s.plano].nome : "—"}${s.sit.tipo === "pago" ? " · " + (s.ciclo === "anual" ? "anual" : "mensal") : ""}</span>
+      <span>${s.ativos} profissional${s.ativos == 1 ? "" : "is"} ativo${s.ativos == 1 ? "" : "s"}</span>
+      <span>${s.ags30} agendamento${s.ags30 == 1 ? "" : "s"} em 30 dias</span>
+      <span>Visual ${s.visual === "atelier" ? "Atelier" : "Clássico"}</span>
+      <span>${s.online ? "Agenda online: ON" : "Agenda pausada"}</span>
+      <span>Desde ${dataBr(s.criado)}</span>
+    </div>
+    ${s.cortesia && s.cortesia_obs ? `<p class="obs">Cortesia: ${esc(s.cortesia_obs)}</p>` : ""}
+    <div class="acoes">
+      <a href="${esc(link)}" target="_blank" rel="noopener">Abrir agenda</a>
+      <button class="preto" data-cortesia="${s.id}">${s.cortesia ? "Editar cortesia" : "Dar cortesia"}</button>
+      ${s.cortesia ? `<button class="perigo" data-tirar="${s.id}">Tirar cortesia</button>` : ""}
+    </div></div>`;
+}
+document.addEventListener("click", e=>{
+  const c = e.target.closest("[data-cortesia]"); if (c) return formCortesia(saloes.find(s=>s.id === c.dataset.cortesia));
+  const t = e.target.closest("[data-tirar]"); if (t) return tirarCortesia(saloes.find(s=>s.id === t.dataset.tirar), t);
+});
+
+/* ===== cortesia ===== */
+function formCortesia(s){
+  let plano = s.plano && PLANOS[s.plano] ? s.plano : "estudio", prazo = s.cortesia && s.cortesia_ate ? "data" : "sempre";
+  if (s.ativos > PLANOS[plano].max) plano = s.ativos > 3 ? "estudio" : "equipe";
+  abrir(`<h3>${s.cortesia ? "Editar cortesia" : "Dar cortesia"}</h3>
+    <p class="sub">${esc(s.nome)} vai usar a agenda <b>sem pagar</b>. Não gera cobrança no Asaas.</p>
+    ${s.assinante && !s.cancelada ? `<p class="sub" style="color:#9A6B12;background:#FBF1DC;padding:10px 12px;border-radius:12px">Atenção: este salão tem uma assinatura ativa no Asaas. A cortesia não cancela essa cobrança: cancele a assinatura no Asaas (Assinaturas) para ele não ser cobrado.</p>` : ""}
+    <div class="campo"><label>Plano liberado (limite de profissionais)</label></div>
+    <div class="opcoes" id="cPlano">${Object.entries(PLANOS).map(([k,p])=>`<button data-p="${k}" class="${k===plano?'on':''}">${p.nome}<small>até ${p.max}</small></button>`).join("")}</div>
+    <div class="campo"><label>Por quanto tempo?</label></div>
+    <div class="opcoes duas" id="cPrazo"><button data-z="sempre" class="${prazo==='sempre'?'on':''}">Para sempre<small>até você tirar</small></button><button data-z="data" class="${prazo==='data'?'on':''}">Até uma data<small>depois volta a cobrar</small></button></div>
+    <div class="campo" id="cDataBox" style="display:${prazo==='data'?'block':'none'}"><label>Liberado até (inclusive)</label><input type="date" id="cData" min="${hojeK()}" value="${s.cortesia_ate || somaDiasK(hojeK(), 30)}"></div>
+    <div class="campo"><label>Motivo / anotação (opcional, só você vê)</label><textarea id="cObs" rows="2" maxlength="200" placeholder="Ex.: parceria, cliente de teste, amiga...">${esc(s.cortesia_obs || "")}</textarea></div>
+    <button class="btn" id="cSalvar">Confirmar cortesia</button><button class="btn borda" id="cCancelar">Cancelar</button>`);
+  $("cPlano").onclick = e=>{ const b = e.target.closest("[data-p]"); if (!b) return; plano = b.dataset.p; document.querySelectorAll("#cPlano button").forEach(x=>x.classList.toggle("on", x === b)); };
+  $("cPrazo").onclick = e=>{ const b = e.target.closest("[data-z]"); if (!b) return; prazo = b.dataset.z; document.querySelectorAll("#cPrazo button").forEach(x=>x.classList.toggle("on", x === b)); $("cDataBox").style.display = prazo === "data" ? "block" : "none"; };
+  $("cCancelar").onclick = fechar;
+  $("cSalvar").onclick = async ()=>{
+    const ate = prazo === "data" ? $("cData").value : null;
+    if (prazo === "data" && (!ate || ate < hojeK())) return aviso("Escolha uma data de hoje em diante");
+    if (s.ativos > PLANOS[plano].max) return aviso(`Este salão tem ${s.ativos} profissionais ativos. Escolha um plano maior.`);
+    $("cSalvar").disabled = true;
+    const {error} = await sb.rpc("manhub_cortesia", {p_negocio:s.id, p_ligar:true, p_ate:ate, p_plano:plano, p_obs:$("cObs").value});
+    $("cSalvar").disabled = false;
+    if (error) return aviso("Não salvou: " + error.message);
+    fechar(); aviso(`Cortesia liberada para ${s.nome}`); carregar();
+  };
+}
+async function tirarCortesia(s, botao){
+  if (botao.dataset.ok !== "1"){ botao.dataset.ok = "1"; botao.textContent = "Toque de novo para confirmar"; return; }
+  const {error} = await sb.rpc("manhub_cortesia", {p_negocio:s.id, p_ligar:false, p_ate:null, p_plano:null, p_obs:null});
+  if (error) return aviso("Não salvou: " + error.message);
+  aviso(`Cortesia retirada. ${s.nome} volta a seguir o teste/assinatura.`); carregar();
+}
+
+/* ===== início ===== */
+sb.auth.onAuthStateChange((ev, sessao)=>{
+  setTimeout(async ()=>{
+    if (!sessao){ USER = null; const m = msgSaida; msgSaida = ""; return telaEntrada(m); }
+    if (USER && USER.id === sessao.user.id) return;
+    USER = sessao.user;
+    const {data} = await sb.rpc("sou_manhub");
+    if (!data){ msgSaida = "Este e-mail não tem acesso ao Painel MANHUB."; USER = null; return sb.auth.signOut(); }
+    $("app").innerHTML = `<div class="entrada"><p class="sub">Carregando...</p></div>`;
+    carregar();
+  }, 0);
+});
+</script>
+</body>
+</html>
