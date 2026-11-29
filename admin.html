@@ -388,6 +388,32 @@ async function apagarIds(tabela, ids){
     if (error) throw error;
   }
 }
+/* pede a senha do painel antes de uma ação sem volta. Devolve true se a senha estiver certa. */
+function pedirSenha(titulo, texto, botao){
+  return new Promise(resolve=>{
+    let ok = false;
+    abrirPainel(titulo, `
+      <p class="sub" style="color:var(--tinta)">${texto}</p>
+      <div class="campo"><label>Digite a senha do painel para confirmar</label><input id="psSenha" type="password" autocomplete="current-password"></div>
+      <button class="btn cheio perigo" id="psOk" style="border-color:#A33">${botao}</button>
+      <button class="btn cheio linha" id="psVolta">Voltar</button>`, ()=>{
+      $("painel")._aoFechar = ()=>{ if (!ok) resolve(false); };
+      $("psSenha").focus();
+      const conferir = async ()=>{
+        const senha = $("psSenha").value;
+        if (!senha) return aviso("Digite a senha");
+        $("psOk").disabled = true; $("psOk").textContent = "Conferindo...";
+        const {error} = await sb.auth.signInWithPassword({email: USER.email, password: senha});
+        if (error){ $("psOk").disabled = false; $("psOk").textContent = botao; $("psSenha").value = ""; return aviso("Senha incorreta"); }
+        ok = true; fecharPainel(); resolve(true);
+      };
+      $("psOk").onclick = conferir;
+      $("psSenha").onkeydown = e=>{ if (e.key === "Enter") conferir(); };
+      $("psVolta").onclick = ()=> fecharPainel();
+    });
+  });
+}
+
 /* botão que pede um segundo toque para confirmar */
 function confirmar2x(botao, texto){
   if (botao.dataset.ok === "1") return true;
@@ -1298,7 +1324,7 @@ function telaAjustes(){
   $("aSair").onclick = ()=> sb.auth.signOut();
   $("aZerar").onclick = async ()=>{
     const b = $("aZerar");
-    if (!confirmar2x(b, "Tem certeza? Apaga agenda, clientes e horários. Toque de novo")) return;
+    if (!await pedirSenha("Apagar tudo", "Apaga a agenda inteira: serviços, profissionais, fotos, clientes e agendamentos. Não tem volta." + (temAssinatura() ? " A assinatura também é cancelada." : ""), "Apagar tudo")) return;
     b.disabled = true;
     await apagarTodasAsFotos().catch(()=>{});
     if (temAssinatura()){ const r = await chamarAssinatura({acao:"cancelar"}); if (r.erro){ b.disabled = false; return aviso("Não deu para cancelar a assinatura: " + r.erro); } }
@@ -1310,7 +1336,7 @@ function telaAjustes(){
   };
   $("aExcluirConta").onclick = async ()=>{
     const b = $("aExcluirConta");
-    if (!confirmar2x(b, "Tem certeza? Apaga tudo e o seu login. Toque de novo")) return;
+    if (!await pedirSenha("Excluir minha conta", "Apaga tudo e também o seu login. Não tem volta." + (temAssinatura() ? " A assinatura também é cancelada." : ""), "Excluir minha conta")) return;
     b.disabled = true;
     await apagarTodasAsFotos().catch(()=>{});
     if (temAssinatura()){ const r = await chamarAssinatura({acao:"cancelar"}); if (r.erro){ b.disabled = false; return aviso("Não deu para cancelar a assinatura: " + r.erro); } }
@@ -1486,17 +1512,36 @@ function formTrocarPlano(sugerido, msg){
       <span class="q">${CHECK}</span>${p.nome} · até ${p.max}${k===ASS.plano ? " (atual)" : ""}<small>${preco(k, ASS.ciclo)}</small></button>`).join("")}</div>
     <button class="btn cheio acento" id="tpOk" style="margin-top:8px">Mudar plano</button>`, ()=>{
     $("tpLista").onclick = e=>{ const b = e.target.closest("[data-p]"); if (!b || b.disabled) return; escolhido = b.dataset.p; $("tpLista").querySelectorAll("[data-p]").forEach(x=>x.classList.toggle("on", x===b)); };
-    $("tpOk").onclick = async ()=>{
+    $("tpOk").onclick = ()=>{
       if (escolhido === ASS.plano) return fecharPainel();
-      $("tpOk").disabled = true; $("tpOk").textContent = "Mudando...";
-      const r = await chamarAssinatura({acao:"trocar_plano", plano: escolhido});
-      if (r.erro){ $("tpOk").disabled = false; $("tpOk").textContent = "Mudar plano"; return aviso(r.erro); }
-      await recarregarAss(); fecharPainel(); render(); aviso(`Plano ${PLANOS[escolhido].nome} ativado`);
+      const de = PLANOS[ASS.plano], para = PLANOS[escolhido], sobe = para[ASS.ciclo] > de[ASS.ciclo];
+      $("pTitulo").textContent = "Confirmar mudança";
+      $("pCorpo").innerHTML = `
+        <div class="bloco" style="padding:6px 16px">
+          <div class="item"><span>Plano atual</span><b>${de.nome} · ${preco(ASS.plano, ASS.ciclo)}</b></div>
+          <div class="item"><span>Plano novo</span><b style="color:var(--acento)">${para.nome} · ${preco(escolhido, ASS.ciclo)}</b></div>
+          <div class="item"><span>Profissionais ativos</span><b>até ${para.max}</b></div>
+        </div>
+        <p class="sub">${sobe ? "O valor sobe" : "O valor diminui"} a partir da <b>fatura em aberto e das próximas</b>. O que já foi pago não muda.</p>
+        <button class="btn cheio acento" id="tpConfirma">Confirmar mudança para ${para.nome}</button>
+        <button class="btn cheio linha" id="tpVolta">Voltar</button>`;
+      $("tpVolta").onclick = ()=> formTrocarPlano(escolhido, msg);
+      $("tpConfirma").onclick = ()=> mudarPlano(escolhido);
     };
   });
 }
+async function mudarPlano(escolhido){
+  {
+      $("tpConfirma").disabled = true; $("tpConfirma").textContent = "Mudando...";
+      const r = await chamarAssinatura({acao:"trocar_plano", plano: escolhido});
+      if (r.erro){ $("tpConfirma").disabled = false; $("tpConfirma").textContent = "Tentar de novo"; return aviso(r.erro); }
+      await recarregarAss(); fecharPainel(); render(); aviso(`Plano ${PLANOS[escolhido].nome} ativado`);
+  }
+}
 async function cancelarAssinatura(b){
-  if (!confirmar2x(b, "Toque de novo para cancelar a assinatura")) return;
+  const ate = ASS && ASS.pago_ate ? ` A agenda continua funcionando até ${dataCurta(ASS.pago_ate)}, depois é bloqueada.` : "";
+  if (!await pedirSenha("Cancelar assinatura", `As próximas cobranças deixam de ser feitas.${ate}`, "Cancelar assinatura")) return;
+  b = document.querySelector('[data-ass="cancelar"]') || b;
   b.disabled = true;
   const r = await chamarAssinatura({acao:"cancelar"});
   if (r.erro){ b.disabled = false; return aviso(r.erro); }
