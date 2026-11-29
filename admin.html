@@ -684,7 +684,6 @@ function telaInicio(){
   $("conteudo").innerHTML = `
     <h2 class="titulo">${saud}!</h2>
     <p class="sub">${dataLonga(hojeK())}</p>
-    ${mostrarConviteInstalar() ? blocoInstalar() : ""}
     <div class="numeros">
       <div class="num destaque"><small>Atendimentos hoje</small><b>${hoje.filter(a=>a.status!=="aguardando").length}</b></div>
       <div class="num ${pend.length?'alerta':''}"><small>Aguardando você</small><b>${pend.length}</b></div>
@@ -715,11 +714,10 @@ window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); pedidoIn
 window.addEventListener("appinstalled", ()=>{ pedidoInstalar = null; aviso("Painel instalado!"); localStorage.setItem("agenda_painelInstalado", "1"); render(); });
 function blocoInstalar(){
   return `<div class="ag" style="display:block;background:var(--tinta);border-color:var(--tinta);color:#fff">
-    <b style="font-size:15px">📲 Instale o painel no celular</b>
+    <b style="font-size:15px">📲 Instale o app no celular</b>
     <p style="color:rgba(255,255,255,.75)">Abre como app, com ícone na tela inicial, e você acompanha os pedidos na hora.</p>
-    <div class="acoes"><button data-instalar style="background:#fff;color:var(--tinta);border-color:#fff">Instalar agora</button><button data-instalar-depois style="color:#fff;border-color:rgba(255,255,255,.3)">Depois</button></div></div>`;
+    <div class="acoes"><button data-instalar style="background:#fff;color:var(--tinta);border-color:#fff">Instalar agora</button></div></div>`;
 }
-const mostrarConviteInstalar = ()=> !instalado() && localStorage.getItem("agenda_painelInstalado") !== "1" && localStorage.getItem("agenda_instalarDepois") !== hojeK();
 async function instalarApp(){
   if (pedidoInstalar){ pedidoInstalar.prompt(); await pedidoInstalar.userChoice.catch(()=>{}); pedidoInstalar = null; return; }
   abrirPainel("Instalar no celular", ehIOS ? `
@@ -740,7 +738,6 @@ async function instalarApp(){
 }
 document.addEventListener("click", e=>{
   if (e.target.closest("[data-instalar]")) instalarApp();
-  if (e.target.closest("[data-instalar-depois]")){ localStorage.setItem("agenda_instalarDepois", hojeK()); render(); }
 });
 if ("serviceWorker" in navigator) window.addEventListener("load", ()=> navigator.serviceWorker.register("sw.js").catch(()=>{}));
 
@@ -1074,7 +1071,7 @@ function telaAjustes(){
 
     <div class="rot">Seu link de agendamento</div>
     ${blocoLink()}
-    ${instalado() ? "" : `<button class="btn cheio linha" data-instalar>📲 Instalar o painel no celular</button>`}
+    ${instalado() ? "" : `<div class="rot">App</div>${blocoInstalar()}`}
 
     <div class="rot">Profissionais <button id="btnNovoPro">+ Adicionar</button></div>
     ${CFG.profissionais.map(p=>`<button class="linha ${p.ativo===false?'inativo':''}" data-pro="${p.id}">${capinha(p)}
