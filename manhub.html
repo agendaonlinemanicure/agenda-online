@@ -92,7 +92,9 @@
    ========================================================= */
 const SUPA_URL = "https://snmuebtfqdschtezlaqd.supabase.co";
 const SUPA_KEY = "sb_publishable_20mvejAtCms8qApGF_hPNg_fwF0JSZf";
-const sb = window.supabase.createClient(SUPA_URL, SUPA_KEY);
+/* login próprio do Painel MANHUB: separado do login dos salões (admin.html),
+   para um não derrubar o outro */
+const sb = window.supabase.createClient(SUPA_URL, SUPA_KEY, {auth:{storageKey:"manhub-painel-login"}});
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const dinheiro = v => "R$ " + Number(v||0).toFixed(2).replace(".", ",");
@@ -164,7 +166,7 @@ function telaEntrada(msg){
 async function carregar(){
   const {data, error} = await sb.rpc("manhub_listar");
   if (error){
-    if (/permiss/i.test(error.message)){ msgSaida = "Este e-mail não tem acesso ao Painel MANHUB."; USER = null; return sb.auth.signOut(); }
+    if (/permiss/i.test(error.message)){ msgSaida = "Este e-mail não tem acesso ao Painel MANHUB."; USER = null; return sb.auth.signOut({scope:"local"}); }
     return aviso("Não foi possível carregar: " + error.message);
   }
   saloes = data || []; desenhar();
@@ -195,7 +197,7 @@ function desenhar(){
       </div>
       <div id="lista">${vis.length ? vis.map(cartao).join("") : `<div class="vazio">Nenhum estabelecimento aqui.</div>`}</div>
     </main>`;
-  $("bSair").onclick = ()=> sb.auth.signOut();
+  $("bSair").onclick = ()=> sb.auth.signOut({scope:"local"});
   if ($("bInstalar")) $("bInstalar").onclick = instalarApp;
   $("filtros").onclick = e=>{ const b = e.target.closest("[data-f]"); if (b){ filtro = b.dataset.f; desenhar(); } };
   $("busca").oninput = e=>{ busca = e.target.value; const p = e.target.selectionStart; desenhar(); $("busca").focus(); $("busca").setSelectionRange(p, p); };
@@ -292,7 +294,7 @@ async function entrou(sessao){
   if (USER && USER.id === sessao.user.id) return;
   USER = sessao.user;
   const {data} = await sb.rpc("sou_manhub");
-  if (!data){ msgSaida = "Este e-mail não tem acesso ao Painel MANHUB."; USER = null; return sb.auth.signOut(); }
+  if (!data){ msgSaida = "Este e-mail não tem acesso ao Painel MANHUB."; USER = null; return sb.auth.signOut({scope:"local"}); }
   $("app").innerHTML = `<div class="entrada"><p class="sub">Carregando...</p></div>`;
   carregar();
 }

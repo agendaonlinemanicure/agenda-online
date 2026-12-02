@@ -707,7 +707,7 @@ function telaSetup(){
   let visualSetup = "classico";
   $("setVisual").onclick = e=>{ const b = e.target.closest("[data-v]"); if (!b) return; visualSetup = b.dataset.v;
     document.querySelectorAll("#setVisual button").forEach(x=>x.classList.toggle("ativo", x === b)); };
-  $("btnSairSetup").onclick = ()=> sb.auth.signOut();
+  $("btnSairSetup").onclick = ()=> sb.auth.signOut({scope:"local"});
   $("btnCriar").onclick = async ()=>{
     const nome = $("sNome").value.trim(), slug = slugify($("sSlug").value);
     if (!nome) return aviso("Digite o nome do estabelecimento");
@@ -1481,7 +1481,7 @@ function telaAjustes(){
     if (error) return aviso(erroTxt(error));
     $("aSenha").value = ""; aviso("Senha alterada");
   };
-  $("aSair").onclick = ()=> sb.auth.signOut();
+  $("aSair").onclick = ()=> sb.auth.signOut({scope:"local"});
   $("aZerar").onclick = async ()=>{
     const b = $("aZerar");
     if (!await pedirSenha("Apagar tudo", "Apaga a agenda inteira: serviços, profissionais, fotos, clientes e agendamentos. Não tem volta." + (temAssinatura() ? " A assinatura também é cancelada." : ""), "Apagar tudo")) return;
@@ -1597,7 +1597,7 @@ function telaBloqueada(){
       Assim que o pagamento for confirmado, tudo volta a funcionar sozinho, e seus dados continuam guardados.</p>
     ${blocoAssinatura()}
     <button class="btn cheio linha" id="bqSair" style="margin-top:10px">Sair do painel</button>`;
-  $("bqSair").onclick = ()=> sb.auth.signOut();
+  $("bqSair").onclick = ()=> sb.auth.signOut({scope:"local"});
 }
 document.addEventListener("click", e=>{
   const b = e.target.closest("[data-ass]"); if (!b) return;
