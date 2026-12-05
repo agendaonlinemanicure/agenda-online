@@ -1154,6 +1154,9 @@ async function iniciar(){
   if (data.liberada === false){ $("nomeNegocio").textContent = data.config.nome; return telaErro("Agenda indisponível", "No momento esta agenda não está recebendo agendamentos. Fale com o estabelecimento."); }
   CFG = data.config; N = CFG; nichoId = CFG.nicho;
   guardar("ultimaLoja", SLUG);
+  /* conta 1 visita por aparelho por dia (para o painel da MANHUB) */
+  try { const d = new Date(), dia = d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+    if (localStorage.getItem("agenda_visita_" + SLUG) !== dia){ localStorage.setItem("agenda_visita_" + SLUG, dia); sb.rpc("registrar_visita", {p_slug: SLUG}).then(()=>{}, ()=>{}); } } catch(e){}
   aplicar();
   montarManifest();
   carregarOcupados();

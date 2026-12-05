@@ -1,8 +1,8 @@
 {
   "id": "./manhub.html",
-  "name": "Painel MANHUB · Agenda online",
-  "short_name": "MANHUB",
-  "description": "Área da MANHUB: todos os salões, assinaturas e cortesias.",
+  "name": "Painel Adm Agendas Online",
+  "short_name": "Painel Adm",
+  "description": "Painel administrativo das Agendas Online: salões, assinaturas, visitantes e suporte.",
   "lang": "pt-BR",
   "start_url": "./manhub.html",
   "scope": "./manhub.html",
@@ -10,8 +10,23 @@
   "background_color": "#FFFFFF",
   "theme_color": "#FFFFFF",
   "icons": [
-    {"src": "icones/manhub-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "icones/manhub-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "icones/manhub-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "icones/manhub-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icones/manhub-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icones/manhub-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
