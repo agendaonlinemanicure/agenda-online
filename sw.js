@@ -2,7 +2,7 @@
    - As páginas e ícones ficam guardados para abrir rápido e funcionar sem internet.
    - Os dados (Supabase) NUNCA são guardados: sempre vêm na hora.
    - Ao publicar uma versão nova, troque o número abaixo (v1 -> v2...). */
-const CACHE = "agenda-v24";
+const CACHE = "agenda-v25";
 const ARQUIVOS = [
   "./", "./index.html", "./admin.html", "./atelier.html", "./manhub.html", "./manifest-manhub.json", "./manifest-painel.json",
   "./icones/cliente-192.png", "./icones/cliente-512.png", "./icones/cliente-180.png",
@@ -37,4 +37,14 @@ self.addEventListener("fetch", e=>{
       return resp;
     }).catch(()=> caches.match(req, {ignoreSearch: req.mode === "navigate"}))
   );
+});
+
+/* tocar numa notificação abre (ou traz para a frente) o painel */
+self.addEventListener("notificationclick", e=>{
+  e.notification.close();
+  const alvo = (e.notification.data && e.notification.data.url) || "./manhub.html";
+  e.waitUntil(self.clients.matchAll({type:"window", includeUncontrolled:true}).then(lista=>{
+    const aberto = lista.find(c=>c.url.split("#")[0] === alvo.split("#")[0]);
+    return aberto ? aberto.focus() : self.clients.openWindow(alvo);
+  }));
 });

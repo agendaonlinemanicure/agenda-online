@@ -79,6 +79,7 @@
   .abas-topo button{padding:10px 14px;font-size:13.5px;color:var(--suave);border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;align-items:center;gap:6px}
   .abas-topo button.on{color:var(--tinta);border-bottom-color:#111;font-weight:500}
   .bolinha{min-width:18px;height:18px;border-radius:9px;background:#111;color:#fff;font-size:11px;display:inline-grid;place-items:center;padding:0 5px}
+  .novo{display:inline-block;background:#2D7A4A;color:#fff;font-size:9.5px;letter-spacing:.08em;padding:2px 7px;border-radius:8px;margin-left:4px;vertical-align:1px}
   .num-cad{display:inline-block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--suave);margin-bottom:2px}
   .salao .num-cad{display:block}
   .salao .meta a{color:var(--tinta)}
@@ -122,7 +123,7 @@ const PLANOS = {solo:{nome:"Solo", max:1, mensal:49.90, anual:499}, equipe:{nome
 const hojeK = ()=>{ const d = new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
 const somaDiasK = (k, n)=>{ const [a,m,d] = k.split("-").map(Number), x = new Date(a, m-1, d + n); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); };
 const dataBr = k => k ? k.slice(0,10).split("-").reverse().join("/") : "";
-let saloes = [], filtro = "todos", busca = "", USER = null, msgSaida = "", tela = "saloes", conversas = [], zapSuporte = "", naoLidasAntes = null, timerGeral = null;
+let saloes = [], filtro = "todos", busca = "", USER = null, msgSaida = "", tela = "saloes", conversas = [], zapSuporte = "", naoLidasAntes = null, timerGeral = null, avisoAtual = null, idsConhecidos = null;
 
 let tAviso;
 function aviso(m){ const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tAviso); tAviso = setTimeout(()=>t.classList.remove("on"), 3200); }
@@ -190,11 +191,21 @@ async function carregar(){
     return aviso("Não foi possível carregar: " + error.message);
   }
   saloes = data || [];
-  const [cv, z] = await Promise.all([sb.rpc("manhub_suporte_conversas"), sb.rpc("suporte_contato")]);
+  const [cv, z, av] = await Promise.all([sb.rpc("manhub_suporte_conversas"), sb.rpc("suporte_contato"), sb.rpc("aviso_geral")]);
   if (!cv.error) conversas = cv.data || [];
   if (!z.error) zapSuporte = z.data || "";
+  if (!av.error) avisoAtual = av.data || null;
+  /* cadastro novo: avisa na tela (e no celular/computador, se as notificações estiverem ligadas) */
+  const ids = new Set(saloes.map(x=>x.id));
+  if (idsConhecidos){
+    saloes.filter(x=>!idsConhecidos.has(x.id)).forEach(x=>{
+      aviso(`🎉 Cadastro novo: ${x.nome || x.slug}`); bip();
+      notificar("🎉 Cadastro novo na Agenda online", `${x.nome || x.slug} (cadastro ${numCad(x.numero)})${x.resp ? " · " + x.resp : ""}${x.zap ? " · " + x.zap : ""}`);
+    });
+  }
+  idsConhecidos = ids;
   const nl = totalNaoLidas();
-  if (naoLidasAntes !== null && nl > naoLidasAntes){ aviso("💬 Nova mensagem no suporte"); bip(); }
+  if (naoLidasAntes !== null && nl > naoLidasAntes){ aviso("💬 Nova mensagem no suporte"); bip(); notificar("💬 Nova mensagem no suporte", "Um salão escreveu no Painel de suporte."); }
   naoLidasAntes = nl;
   document.title = (nl ? `(${nl}) ` : "") + "Painel MANHUB · Agenda online";
   if (!$("fundo").classList.contains("on") && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) desenhar();
@@ -204,6 +215,21 @@ const totalNaoLidas = ()=> conversas.reduce((t,c)=>t + Number(c.nao_lidas || 0),
 const numCad = n => n ? "#" + String(n).padStart(4, "0") : "—";
 const zapLink = (z, msg) => { let d = String(z||"").replace(/\D/g,""); if (d.length <= 11) d = "55" + d; return `https://wa.me/${d}${msg ? "?text=" + encodeURIComponent(msg) : ""}`; };
 const quando = d => { const x = new Date(d); return x.toLocaleDateString("pt-BR", {day:"2-digit", month:"2-digit"}) + " " + x.toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"}); };
+/* notificação do sistema (aparece mesmo com a aba em segundo plano, enquanto o painel estiver aberto) */
+const podeNotificar = ()=> "Notification" in window;
+async function notificar(titulo, corpo){
+  if (!podeNotificar() || Notification.permission !== "granted") return;
+  const op = {body: corpo, icon: "icones/manhub-192.png", badge: "icones/manhub-192.png", tag: titulo + corpo, data: {url: location.href}};
+  try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg){ reg.showNotification(titulo, op); return; } } catch(e){}
+  try { new Notification(titulo, op); } catch(e){}
+}
+async function ativarNotificacoes(){
+  if (!podeNotificar()) return aviso("Este navegador não tem notificações. Use o Chrome.");
+  const r = await Notification.requestPermission();
+  if (r === "granted"){ aviso("Notificações ligadas!"); notificar("🔔 Notificações ligadas", "Você será avisado de cadastros novos e mensagens no suporte."); }
+  else aviso("As notificações ficaram bloqueadas. Libere no cadeado ao lado do endereço do site.");
+  desenhar();
+}
 function bip(){ try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain();
   o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .4);
   o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .4); } catch(e){} }
@@ -216,7 +242,7 @@ function desenhar(){
     && (!q || [s.nome, s.slug, s.email, s.tipo, s.resp, s.zap, numCad(s.numero), String(s.numero || "")].join(" ").toLowerCase().includes(q)));
   $("app").innerHTML = `
     <header class="topo"><div class="marca"><img src="icones/manhub-192.png" alt="" style="border:1px solid var(--linha)"><div><small>Agenda online</small><b>Painel MANHUB</b></div></div>
-      <div style="display:flex;gap:8px">${instalado() ? "" : `<button class="sair" id="bInstalar" style="background:#111;color:#fff;border-color:#111">📲 Instalar app</button>`}<button class="sair" id="bSair">Sair</button></div></header>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">${podeNotificar() && Notification.permission !== "granted" ? `<button class="sair" id="bNotif">🔔 Ativar notificações</button>` : ""}${instalado() ? "" : `<button class="sair" id="bInstalar" style="background:#111;color:#fff;border-color:#111">📲 Instalar app</button>`}<button class="sair" id="bSair">Sair</button></div></header>
     <div class="abas-topo"><button class="${tela==="saloes"?"on":""}" data-tela="saloes">Estabelecimentos</button>
       <button class="${tela==="suporte"?"on":""}" data-tela="suporte">Painel de suporte${totalNaoLidas() ? `<span class="bolinha">${totalNaoLidas()}</span>` : ""}</button></div>
     ${tela === "suporte" ? telaSuporte() : `<main class="conteudo">
@@ -239,13 +265,14 @@ function desenhar(){
   if (tela === "suporte"){ montarSuporte(); return; }
   $("bSair").onclick = ()=> sb.auth.signOut({scope:"local"});
   if ($("bInstalar")) $("bInstalar").onclick = instalarApp;
+  if ($("bNotif")) $("bNotif").onclick = ativarNotificacoes;
   $("filtros").onclick = e=>{ const b = e.target.closest("[data-f]"); if (b){ filtro = b.dataset.f; desenhar(); } };
   $("busca").oninput = e=>{ busca = e.target.value; const p = e.target.selectionStart; desenhar(); $("busca").focus(); $("busca").setSelectionRange(p, p); };
 }
 function cartao(s){
   const link = new URL("./?loja=" + s.slug, location.href).href;
   return `<div class="salao">
-    <div class="l1"><div><span class="num-cad">Cadastro ${numCad(s.numero)}</span><b>${esc(s.nome || s.slug)}</b>
+    <div class="l1"><div><span class="num-cad">Cadastro ${numCad(s.numero)}${Date.now() - new Date(s.criado).getTime() < 48*3600*1000 ? ` <span class="novo">NOVO</span>` : ""}</span><b>${esc(s.nome || s.slug)}</b>
       <div class="meta">Responsável: <b style="font-size:12.5px;font-weight:500">${esc(s.resp || "não informado")}</b>${s.zap ? ` · <a href="${zapLink(s.zap)}" target="_blank" rel="noopener">${esc(s.zap)}</a>` : " · sem WhatsApp"}<br>${esc(s.tipo || "")} · ${esc(s.email)}<br>${esc(link)}</div></div>
       <span class="pill ${CLASSE[s.sit.tipo]}">${s.sit.txt}</span></div>
     <div class="info">
@@ -282,6 +309,19 @@ function telaSuporte(){
       <div style="display:flex;gap:8px"><input class="busca" id="supZap" type="tel" inputmode="tel" placeholder="(16) 99999-9999" value="${esc(zapSuporte)}" style="min-width:0">
       <button class="sair" id="supZapSalvar" style="background:#111;color:#fff;border-color:#111">Salvar</button></div>
     </div>
+    <div class="salao" style="background:var(--sup)">
+      <b style="font-size:13.5px">📢 Aviso para todos os salões</b>
+      <p class="sub" style="margin:2px 0 8px;font-size:12px">${avisoAtual && avisoAtual.texto ? (avisoAtual.ate && hojeK() > avisoAtual.ate ? "O aviso abaixo já expirou e não aparece mais." : `<b style="color:#2D7A4A">No ar</b> no Início de todos os painéis${avisoAtual.ate ? " até " + dataBr(avisoAtual.ate) : ""}.`) : "Escreva uma mensagem que aparece no Início do painel de todos os salões (ex.: manutenção, novidade)."}</p>
+      <textarea class="busca" id="avTexto" rows="3" maxlength="600" style="width:100%;border-radius:14px;resize:vertical;font-family:inherit" placeholder="Ex.: Novidade! Agora dá para mandar o comprovante pelo WhatsApp.">${esc(avisoAtual && avisoAtual.texto || "")}</textarea>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">
+        <label style="font-size:12px;color:var(--suave)">Mostrar até (opcional)</label>
+        <input type="date" id="avAte" min="${hojeK()}" value="${avisoAtual && avisoAtual.ate || ""}" style="padding:7px 10px;border:1px solid var(--linha);border-radius:12px;font-family:inherit">
+        <span style="flex:1"></span>
+        ${avisoAtual && avisoAtual.texto ? `<button class="sair" id="avTirar" style="color:#A33;border-color:#E8CACA">Tirar do ar</button>` : ""}
+        <button class="sair" id="avPublicar" style="background:#111;color:#fff;border-color:#111">${avisoAtual && avisoAtual.texto ? "Atualizar aviso" : "Publicar aviso"}</button>
+      </div>
+    </div>
+    <h1 style="font-size:19px;margin:20px 0 10px">Conversas</h1>
     ${conversas.length ? conversas.map(c=>`<button class="conversa ${Number(c.nao_lidas) ? "nova" : ""}" data-conversa="${c.id}">
       <div class="l1"><div><span class="num-cad">Cadastro ${numCad(c.numero)}</span><b>${esc(c.nome || c.slug)}</b>
         <div class="meta">${esc(c.resp || "Responsável não informado")}${c.zap ? " · " + esc(c.zap) : ""}</div></div>
@@ -292,6 +332,13 @@ function telaSuporte(){
   </main>`;
 }
 function montarSuporte(){
+  const salvarAviso = async (texto, ate)=>{
+    const {error} = await sb.rpc("manhub_salvar_aviso", {p_texto: texto, p_ate: ate || null});
+    if (error) return aviso("Não salvou: " + error.message);
+    aviso(texto ? "Aviso publicado para todos os salões" : "Aviso tirado do ar"); carregar();
+  };
+  $("avPublicar").onclick = ()=>{ const t = $("avTexto").value.trim(); if (!t) return aviso("Escreva o aviso"); salvarAviso(t, $("avAte").value); };
+  if ($("avTirar")) $("avTirar").onclick = e=>{ const b = e.currentTarget; if (b.dataset.ok !== "1"){ b.dataset.ok = "1"; b.textContent = "Toque de novo"; return; } salvarAviso("", null); };
   $("supZapSalvar").onclick = async ()=>{
     const v = $("supZap").value.replace(/\D/g,"");
     if (v && v.length < 10) return aviso("Confira o número com DDD");
