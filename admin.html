@@ -809,6 +809,7 @@ function pedirDadosConta(){
   });
 }
 function mascaraTel(e){
+  if (e.inputType && e.inputType.startsWith("delete")) return;   // apagando: não reformata (senão o "-" volta e o cursor trava)
   let v = e.target.value.replace(/\D/g,"").slice(0,11);
   if (v.length > 6) v = `(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7)}`; else if (v.length > 2) v = `(${v.slice(0,2)}) ${v.slice(2)}`;
   e.target.value = v;
@@ -1252,6 +1253,7 @@ function formAgendamento(){
   });
 }
 function mascaraZap(e){
+  if (e.inputType && e.inputType.startsWith("delete")) return;   // apagando: não reformata (senão o "-" volta e o cursor trava)
   let v = e.target.value.replace(/\D/g,"").slice(0,11);
   if (v.length > 6) v = `(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7)}`; else if (v.length > 2) v = `(${v.slice(0,2)}) ${v.slice(2)}`;
   e.target.value = v;
@@ -1753,6 +1755,7 @@ function avisoLimite(qtd){
   formTrocarPlano(planoPorQtd(qtd), `Para ter ${qtd} profissionais ativos, mude para o plano ${PLANOS[planoPorQtd(qtd)].nome}. Depois salve o profissional de novo.`);
 }
 function mascaraDoc(e){
+  if (e.inputType && e.inputType.startsWith("delete")) return;
   let v = e.target.value.replace(/\D/g,"").slice(0,14);
   if (v.length > 11) v = v.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{0,2}).*/, "$1.$2.$3/$4-$5");
   else if (v.length > 9) v = v.replace(/^(\d{3})(\d{3})(\d{3})(\d{0,2}).*/, "$1.$2.$3-$4");

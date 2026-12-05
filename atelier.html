@@ -417,6 +417,7 @@ $("dias").onclick = e=>{ const b = e.target.closest("[data-dia]"); if (!b || b.d
 $("horas").onclick = e=>{ const b = e.target.closest("[data-hora]"); if (!b) return; sel.hora = b.dataset.hora; desenharData(); };
 $("pags").onclick = e=>{ const b = e.target.closest("[data-pag]"); if (!b) return; sel.pag = b.dataset.pag; desenharData(); };
 function mascaraZap(e){
+  if (e.inputType && e.inputType.startsWith("delete")) return;   // apagando: não reformata (senão o "-" volta e o cursor trava)
   let v = e.target.value.replace(/\D/g,"").slice(0,11);
   if (v.length > 6) v = `(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7)}`; else if (v.length > 2) v = `(${v.slice(0,2)}) ${v.slice(2)}`;
   e.target.value = v;

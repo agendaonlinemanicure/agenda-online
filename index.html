@@ -1033,6 +1033,7 @@ async function carregarMeus(){
     </div>`).join("") : `<p class="sub">Você ainda não tem agendamentos neste aparelho.</p>`;
 }
 function mascaraZap(e){
+  if (e.inputType && e.inputType.startsWith("delete")) return;   // apagando: não reformata (senão o "-" volta e o cursor trava)
   let v = e.target.value.replace(/\D/g,"").slice(0,11);
   if (v.length > 6) v = `(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7)}`; else if (v.length > 2) v = `(${v.slice(0,2)}) ${v.slice(2)}`;
   e.target.value = v;
