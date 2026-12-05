@@ -75,6 +75,26 @@
   .fundo.on{display:flex}
   .janela{background:#fff;border-radius:22px;width:100%;max-width:420px;max-height:92vh;overflow-y:auto;padding:20px}
   .janela h3{font-size:19px;font-weight:400;margin-bottom:2px}
+  .abas-topo{display:flex;gap:6px;padding:12px 22px 0;border-bottom:1px solid var(--linha);background:#fff;position:sticky;top:67px;z-index:4}
+  .abas-topo button{padding:10px 14px;font-size:13.5px;color:var(--suave);border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;align-items:center;gap:6px}
+  .abas-topo button.on{color:var(--tinta);border-bottom-color:#111;font-weight:500}
+  .bolinha{min-width:18px;height:18px;border-radius:9px;background:#111;color:#fff;font-size:11px;display:inline-grid;place-items:center;padding:0 5px}
+  .num-cad{display:inline-block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--suave);margin-bottom:2px}
+  .salao .num-cad{display:block}
+  .salao .meta a{color:var(--tinta)}
+  .conversa{display:block;width:100%;text-align:left;border:1px solid var(--linha);border-radius:18px;padding:14px 16px;margin-bottom:10px;background:#fff}
+  .conversa .l1{display:flex;justify-content:space-between;gap:10px}
+  .conversa b{font-size:15px;font-weight:500;display:block}
+  .conversa .meta{font-size:12.5px;color:var(--suave);margin-top:2px}
+  .conversa .previa{font-size:13px;color:var(--suave);margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .conversa.nova{border-color:#111;box-shadow:0 0 0 1px #111}
+  .conversa.nova .previa{color:var(--tinta);font-weight:500}
+  .chat{display:flex;flex-direction:column;gap:8px;max-height:46vh;min-height:110px;overflow-y:auto;padding:10px;border:1px solid var(--linha);border-radius:16px;background:var(--sup)}
+  .chat .msg{max-width:85%;padding:9px 12px;border-radius:16px;font-size:13.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+  .chat .msg.eu{align-self:flex-end;background:#111;color:#fff;border-bottom-right-radius:4px}
+  .chat .msg.ele{align-self:flex-start;background:#fff;border:1px solid var(--linha);border-bottom-left-radius:4px}
+  .chat .msg small{display:block;font-size:10.5px;opacity:.65;margin-top:4px;text-align:right}
+  .chat .vazio{border:0;padding:16px}
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;border-radius:20px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:30;max-width:90%;text-align:center}
   .toast.on{opacity:1}
 </style>
@@ -102,7 +122,7 @@ const PLANOS = {solo:{nome:"Solo", max:1, mensal:49.90, anual:499}, equipe:{nome
 const hojeK = ()=>{ const d = new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
 const somaDiasK = (k, n)=>{ const [a,m,d] = k.split("-").map(Number), x = new Date(a, m-1, d + n); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); };
 const dataBr = k => k ? k.slice(0,10).split("-").reverse().join("/") : "";
-let saloes = [], filtro = "todos", busca = "", USER = null, msgSaida = "";
+let saloes = [], filtro = "todos", busca = "", USER = null, msgSaida = "", tela = "saloes", conversas = [], zapSuporte = "", naoLidasAntes = null, timerGeral = null;
 
 let tAviso;
 function aviso(m){ const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tAviso); tAviso = setTimeout(()=>t.classList.remove("on"), 3200); }
@@ -169,19 +189,37 @@ async function carregar(){
     if (/permiss/i.test(error.message)){ msgSaida = "Este e-mail não tem acesso ao Painel MANHUB."; USER = null; return sb.auth.signOut({scope:"local"}); }
     return aviso("Não foi possível carregar: " + error.message);
   }
-  saloes = data || []; desenhar();
+  saloes = data || [];
+  const [cv, z] = await Promise.all([sb.rpc("manhub_suporte_conversas"), sb.rpc("suporte_contato")]);
+  if (!cv.error) conversas = cv.data || [];
+  if (!z.error) zapSuporte = z.data || "";
+  const nl = totalNaoLidas();
+  if (naoLidasAntes !== null && nl > naoLidasAntes){ aviso("💬 Nova mensagem no suporte"); bip(); }
+  naoLidasAntes = nl;
+  document.title = (nl ? `(${nl}) ` : "") + "Painel MANHUB · Agenda online";
+  if (!$("fundo").classList.contains("on") && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) desenhar();
+  if (!timerGeral) timerGeral = setInterval(()=>{ if (USER) carregar(); }, 20000);
 }
+const totalNaoLidas = ()=> conversas.reduce((t,c)=>t + Number(c.nao_lidas || 0), 0);
+const numCad = n => n ? "#" + String(n).padStart(4, "0") : "—";
+const zapLink = (z, msg) => { let d = String(z||"").replace(/\D/g,""); if (d.length <= 11) d = "55" + d; return `https://wa.me/${d}${msg ? "?text=" + encodeURIComponent(msg) : ""}`; };
+const quando = d => { const x = new Date(d); return x.toLocaleDateString("pt-BR", {day:"2-digit", month:"2-digit"}) + " " + x.toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"}); };
+function bip(){ try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain();
+  o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .4);
+  o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .4); } catch(e){} }
 function desenhar(){
   const lista = saloes.map(s=>({...s, sit: situacao(s)}));
   const conta = t => lista.filter(s=>s.sit.tipo === t).length;
   const receita = lista.filter(s=>s.sit.tipo === "pago" && s.plano).reduce((t,s)=>t + (s.ciclo === "anual" ? PLANOS[s.plano].anual/12 : PLANOS[s.plano].mensal), 0);
   const q = busca.toLowerCase();
   const vis = lista.filter(s=>(filtro === "todos" || s.sit.tipo === filtro || (filtro === "vencida" && s.sit.tipo === "bloq"))
-    && (!q || [s.nome, s.slug, s.email, s.tipo].join(" ").toLowerCase().includes(q)));
+    && (!q || [s.nome, s.slug, s.email, s.tipo, s.resp, s.zap, numCad(s.numero), String(s.numero || "")].join(" ").toLowerCase().includes(q)));
   $("app").innerHTML = `
     <header class="topo"><div class="marca"><img src="icones/manhub-192.png" alt="" style="border:1px solid var(--linha)"><div><small>Agenda online</small><b>Painel MANHUB</b></div></div>
       <div style="display:flex;gap:8px">${instalado() ? "" : `<button class="sair" id="bInstalar" style="background:#111;color:#fff;border-color:#111">📲 Instalar app</button>`}<button class="sair" id="bSair">Sair</button></div></header>
-    <main class="conteudo">
+    <div class="abas-topo"><button class="${tela==="saloes"?"on":""}" data-tela="saloes">Estabelecimentos</button>
+      <button class="${tela==="suporte"?"on":""}" data-tela="suporte">Painel de suporte${totalNaoLidas() ? `<span class="bolinha">${totalNaoLidas()}</span>` : ""}</button></div>
+    ${tela === "suporte" ? telaSuporte() : `<main class="conteudo">
       <h1>Estabelecimentos</h1><p class="sub">Todos os salões que usam a agenda. Aqui você acompanha quem paga e libera cortesias.</p>
       <div class="nums">
         <div class="num preto"><small>Receita por mês (estimada)</small><b>${dinheiro(receita)}</b></div>
@@ -193,10 +231,12 @@ function desenhar(){
       </div>
       <div class="filtros" id="filtros">
         ${[["todos","Todos"],["pago","Pagando"],["teste","Teste"],["cortesia","Cortesia"],["vencida","Vencidos"]].map(([k,t])=>`<button class="chip ${k===filtro?'on':''}" data-f="${k}">${t}</button>`).join("")}
-        <input class="busca" id="busca" placeholder="Buscar por nome, link ou e-mail" value="${esc(busca)}">
+        <input class="busca" id="busca" placeholder="Buscar por nome, nº de cadastro, responsável, e-mail..." value="${esc(busca)}">
       </div>
       <div id="lista">${vis.length ? vis.map(cartao).join("") : `<div class="vazio">Nenhum estabelecimento aqui.</div>`}</div>
-    </main>`;
+    </main>`}`;
+  document.querySelectorAll("[data-tela]").forEach(b=>b.onclick = ()=>{ tela = b.dataset.tela; desenhar(); window.scrollTo(0,0); });
+  if (tela === "suporte"){ montarSuporte(); return; }
   $("bSair").onclick = ()=> sb.auth.signOut({scope:"local"});
   if ($("bInstalar")) $("bInstalar").onclick = instalarApp;
   $("filtros").onclick = e=>{ const b = e.target.closest("[data-f]"); if (b){ filtro = b.dataset.f; desenhar(); } };
@@ -205,7 +245,8 @@ function desenhar(){
 function cartao(s){
   const link = new URL("./?loja=" + s.slug, location.href).href;
   return `<div class="salao">
-    <div class="l1"><div><b>${esc(s.nome || s.slug)}</b><div class="meta">${esc(s.tipo || "")} · ${esc(s.email)}<br>${esc(link)}</div></div>
+    <div class="l1"><div><span class="num-cad">Cadastro ${numCad(s.numero)}</span><b>${esc(s.nome || s.slug)}</b>
+      <div class="meta">Responsável: <b style="font-size:12.5px;font-weight:500">${esc(s.resp || "não informado")}</b>${s.zap ? ` · <a href="${zapLink(s.zap)}" target="_blank" rel="noopener">${esc(s.zap)}</a>` : " · sem WhatsApp"}<br>${esc(s.tipo || "")} · ${esc(s.email)}<br>${esc(link)}</div></div>
       <span class="pill ${CLASSE[s.sit.tipo]}">${s.sit.txt}</span></div>
     <div class="info">
       <span>Plano ${PLANOS[s.plano] ? PLANOS[s.plano].nome : "—"}${s.sit.tipo === "pago" ? " · " + (s.ciclo === "anual" ? "anual" : "mensal") : ""}</span>
@@ -218,14 +259,102 @@ function cartao(s){
     ${s.cortesia && s.cortesia_obs ? `<p class="obs">Cortesia: ${esc(s.cortesia_obs)}</p>` : ""}
     <div class="acoes">
       <a href="${esc(link)}" target="_blank" rel="noopener">Abrir agenda</a>
+      <button data-conversa="${s.id}">💬 Mensagens${Number(s.nao_lidas) ? ` <b style="background:#111;color:#fff;border-radius:9px;padding:0 6px;font-size:11px">${s.nao_lidas}</b>` : ""}</button>
       <button class="preto" data-cortesia="${s.id}">${s.cortesia ? "Editar cortesia" : "Dar cortesia"}</button>
       ${s.cortesia ? `<button class="perigo" data-tirar="${s.id}">Tirar cortesia</button>` : ""}
+      <button class="perigo" data-excluir="${s.id}">Excluir cadastro</button>
     </div></div>`;
 }
 document.addEventListener("click", e=>{
   const c = e.target.closest("[data-cortesia]"); if (c) return formCortesia(saloes.find(s=>s.id === c.dataset.cortesia));
   const t = e.target.closest("[data-tirar]"); if (t) return tirarCortesia(saloes.find(s=>s.id === t.dataset.tirar), t);
+  const x = e.target.closest("[data-excluir]"); if (x) return formExcluir(saloes.find(s=>s.id === x.dataset.excluir));
+  const m = e.target.closest("[data-conversa]"); if (m) return abrirConversa(m.dataset.conversa);
 });
+
+/* ===== painel de suporte ===== */
+function telaSuporte(){
+  return `<main class="conteudo">
+    <h1>Painel de suporte</h1><p class="sub">Mensagens que os salões mandam pelo botão "Suporte" do painel deles. Atualiza sozinho a cada 20 segundos.</p>
+    <div class="salao" style="background:var(--sup)">
+      <b style="font-size:13.5px">Seu WhatsApp de suporte</b>
+      <p class="sub" style="margin:2px 0 8px;font-size:12px">Aparece no botão "Falar no WhatsApp da MANHUB", no painel dos salões.</p>
+      <div style="display:flex;gap:8px"><input class="busca" id="supZap" type="tel" inputmode="tel" placeholder="(16) 99999-9999" value="${esc(zapSuporte)}" style="min-width:0">
+      <button class="sair" id="supZapSalvar" style="background:#111;color:#fff;border-color:#111">Salvar</button></div>
+    </div>
+    ${conversas.length ? conversas.map(c=>`<button class="conversa ${Number(c.nao_lidas) ? "nova" : ""}" data-conversa="${c.id}">
+      <div class="l1"><div><span class="num-cad">Cadastro ${numCad(c.numero)}</span><b>${esc(c.nome || c.slug)}</b>
+        <div class="meta">${esc(c.resp || "Responsável não informado")}${c.zap ? " · " + esc(c.zap) : ""}</div></div>
+        <div style="text-align:right;flex:none"><small style="font-size:11px;color:var(--suave)">${quando(c.ultima)}</small>
+        ${Number(c.nao_lidas) ? `<div><span class="pill p-pago" style="display:inline-block;margin-top:4px">${c.nao_lidas} nova${c.nao_lidas > 1 ? "s" : ""}</span></div>` : ""}</div></div>
+      <p class="previa">${c.de === "manhub" ? "Você: " : ""}${esc(c.texto || "")}</p></button>`).join("")
+      : `<div class="vazio">Nenhuma mensagem ainda. Quando um salão escrever no suporte, aparece aqui.</div>`}
+  </main>`;
+}
+function montarSuporte(){
+  $("supZapSalvar").onclick = async ()=>{
+    const v = $("supZap").value.replace(/\D/g,"");
+    if (v && v.length < 10) return aviso("Confira o número com DDD");
+    const {error} = await sb.rpc("manhub_salvar_zap", {p_zap: v});
+    if (error) return aviso("Não salvou: " + error.message);
+    zapSuporte = v; aviso(v ? "WhatsApp de suporte salvo" : "WhatsApp de suporte removido");
+  };
+}
+async function abrirConversa(id){
+  const s = saloes.find(x=>x.id === id) || conversas.find(x=>x.id === id) || {};
+  abrir(`<h3>${esc(s.nome || s.slug || "Salão")}</h3>
+    <p class="sub" style="margin-bottom:10px">Cadastro ${numCad(s.numero)} · ${esc(s.resp || "responsável não informado")}${s.zap ? ` · <a href="${zapLink(s.zap)}" target="_blank" rel="noopener">WhatsApp ${esc(s.zap)}</a>` : ""}</p>
+    <div class="chat" id="cvLista"><div class="vazio">Carregando...</div></div>
+    <div class="campo" style="margin-top:10px"><textarea id="cvTexto" rows="3" maxlength="2000" placeholder="Escreva sua resposta..."></textarea></div>
+    <button class="btn" id="cvEnviar">Responder</button>
+    ${s.zap ? `<a class="btn borda" href="${zapLink(s.zap, `Olá${s.resp ? ", " + s.resp.split(" ")[0] : ""}! Aqui é o suporte da MANHUB, sobre a agenda ${s.nome || ""}.`)}" target="_blank" rel="noopener" style="text-decoration:none">Chamar no WhatsApp</a>` : ""}
+    <button class="btn borda" id="cvFechar">Fechar</button>`);
+  const carregarMsgs = async rolar=>{
+    const {data, error} = await sb.rpc("manhub_suporte_mensagens", {p_negocio: id});
+    if (!$("cvLista")) return;
+    if (error){ $("cvLista").innerHTML = `<div class="vazio">Não foi possível carregar.</div>`; return; }
+    const l = $("cvLista"), noFim = l.scrollHeight - l.scrollTop - l.clientHeight < 40;
+    l.innerHTML = (data || []).length ? data.map(m=>`<div class="msg ${m.de === "manhub" ? "eu" : "ele"}">${esc(m.texto)}<small>${m.de === "manhub" ? "Você · " : ""}${quando(m.criado_em)}</small></div>`).join("")
+      : `<div class="vazio">Nenhuma mensagem com este salão ainda. Você pode escrever primeiro.</div>`;
+    if (rolar || noFim) l.scrollTop = l.scrollHeight;
+  };
+  const enviar = async ()=>{
+    const texto = $("cvTexto").value.trim(); if (!texto) return aviso("Escreva a resposta");
+    $("cvEnviar").disabled = true;
+    const {error} = await sb.rpc("manhub_suporte_responder", {p_negocio: id, p_texto: texto});
+    $("cvEnviar").disabled = false;
+    if (error) return aviso("Não enviou: " + error.message);
+    $("cvTexto").value = ""; carregarMsgs(true);
+  };
+  $("cvEnviar").onclick = enviar;
+  $("cvTexto").onkeydown = e=>{ if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) enviar(); };
+  const t = setInterval(()=>{ if ($("cvLista") && $("fundo").classList.contains("on")) carregarMsgs(false); else clearInterval(t); }, 8000);
+  $("cvFechar").onclick = ()=>{ clearInterval(t); fechar(); carregar(); };
+  await carregarMsgs(true);
+}
+
+/* ===== excluir cadastro ===== */
+function formExcluir(s){
+  if (s.assinante && !s.cancelada){
+    return abrir(`<h3>Não dá para excluir ainda</h3><p class="sub">${esc(s.nome)} tem uma <b>assinatura ativa no Asaas</b>. Se excluir agora, ele continuaria sendo cobrado.</p>
+      <p class="sub">Primeiro cancele a assinatura dele no Asaas (menu <b>Assinaturas</b>), ou peça para ele cancelar no painel (Ajustes → Minha assinatura). Depois volte aqui.</p>
+      <button class="btn" onclick="fechar()">Entendi</button>`);
+  }
+  abrir(`<h3>Excluir cadastro</h3>
+    <p class="sub"><b>Isso não tem volta.</b> Vai apagar de vez:</p>
+    <p class="sub" style="line-height:1.9;margin-top:-6px">• o login de <b>${esc(s.email)}</b><br>• a agenda <b>${esc(s.nome)}</b> (cadastro ${numCad(s.numero)})<br>• serviços, profissionais, clientes, agendamentos e mensagens de suporte</p>
+    <div class="campo"><label>Para confirmar, digite o link da agenda: <b>${esc(s.slug)}</b></label><input id="exConf" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <button class="btn" id="exSim" style="background:#A33">Excluir para sempre</button><button class="btn borda" id="exNao">Cancelar</button>`);
+  $("exNao").onclick = fechar;
+  $("exSim").onclick = async ()=>{
+    if ($("exConf").value.trim().toLowerCase() !== s.slug) return aviso(`Digite exatamente: ${s.slug}`);
+    $("exSim").disabled = true;
+    const {error} = await sb.rpc("manhub_excluir_cadastro", {p_negocio: s.id});
+    $("exSim").disabled = false;
+    if (error) return aviso(/ASSINATURA_ATIVA/.test(error.message) ? "Ele tem assinatura ativa no Asaas. Cancele antes." : "Não excluiu: " + error.message);
+    fechar(); aviso(`Cadastro de ${s.nome} excluído`); carregar();
+  };
+}
 
 /* ===== cortesia ===== */
 function formCortesia(s){
