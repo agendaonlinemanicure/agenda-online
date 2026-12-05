@@ -142,6 +142,26 @@
   .aviso-geral p{font-size:14px;line-height:1.5;white-space:pre-wrap}
   .aviso-geral .fechar-aviso{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:13px;cursor:pointer}
   .aviso-sup{display:block;width:100%;text-align:left;padding:13px 14px;border-radius:16px;border:1.5px solid var(--acento);background:var(--acento-claro);color:var(--tinta);font-size:13.5px;font-weight:600;margin:4px 0 10px;cursor:pointer;font-family:inherit}
+  /* ===== vitrine de produtos ===== */
+  .vitrine-mh{margin-top:34px;padding-top:24px;border-top:1px solid #E7E1DA}
+  .vitrine-mh .cab{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .vitrine-mh .cab small{font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;font-weight:700;color:#8A847D;display:block}
+  .vitrine-mh .cab b{font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:21px}
+  .vitrine-mh .cab span{font-size:12px;color:#8A847D}
+  .vitrine-mh .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .vitrine-mh .card{background:#fff;border:1px solid #ECE7E1;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;text-decoration:none;color:inherit;transition:.2s}
+  .vitrine-mh .card .img{aspect-ratio:2/1;position:relative;overflow:hidden}
+  .vitrine-mh .card .img svg{position:absolute;inset:0;width:100%;height:100%}
+  .vitrine-mh .card .txt{padding:11px 12px 12px;display:flex;flex-direction:column;flex:1}
+  .vitrine-mh .card b{font-size:13.5px;font-weight:700}
+  .vitrine-mh .card p{font-size:11.5px;color:#8A847D;line-height:1.45;margin-top:3px;flex:1}
+  .vitrine-mh .card .zap{margin-top:9px;font-size:11.5px;font-weight:700;color:#1F8F4E;display:flex;align-items:center;gap:5px}
+  .vitrine-mh .card .zap i{width:16px;height:16px;border-radius:50%;background:#25D366;display:grid;place-items:center}
+  .vitrine-mh .card .zap i svg{width:10px;height:10px}
+  .vitrine-mh .seg{display:block;font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#B3ADA6;margin-bottom:2px}
+  .vitrine-mh .selo{position:absolute;top:8px;left:8px;background:rgba(255,255,255,.92);color:#1D1B19;font-size:9.5px;font-weight:700;letter-spacing:.06em;padding:3px 7px;border-radius:8px;text-transform:uppercase}
+  .vitrine-mh .rodape{text-align:center;font-size:11px;color:#B3ADA6;margin-top:14px}
+  @media(max-width:560px){.vitrine-mh .cards{grid-template-columns:1fr}.vitrine-mh .card{flex-direction:row}.vitrine-mh .card .img{width:150px;aspect-ratio:auto;min-height:104px;flex:none}}
   .seletor-cor{padding:10px 0 4px}
   .rot-cor{display:block;font-size:12px;color:var(--suave);font-weight:600;margin:6px 0 6px}
   .seletor-cor{width:100%}
@@ -651,6 +671,56 @@ function telaEntrada(){
       <button id="btnTroca" style="border:0;background:none;font-weight:700;text-decoration:underline;font-size:13.5px">${criar ? "Entrar" : "Criar conta"}</button></p>
     ${criar ? "" : `<p class="sub" style="text-align:center;margin:0"><button id="btnEsqueci" style="border:0;background:none;color:var(--suave);text-decoration:underline;font-size:12.5px">Esqueci minha senha</button></p>`}
     <div id="msgEntrada"></div>
+    <section class="vitrine-mh">
+  <div class="cab"><div><small>Da mesma equipe</small><b>Conheça outros sistemas MANHUB</b></div><span>Toque para saber mais</span></div>
+  <div class="cards">
+    <a class="card" target="_blank" rel="noopener" href="${zapManhub("Cardápio online")}"><div class="img">
+      <svg viewBox="0 0 200 100" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6B26B"/><stop offset="1" stop-color="#D9653B"/></linearGradient></defs>
+      <rect width="200" height="100" fill="url(#g1)"/><circle cx="170" cy="18" r="34" fill="#fff" opacity=".12"/><circle cx="22" cy="92" r="26" fill="#fff" opacity=".1"/>
+      <rect x="76" y="14" width="48" height="84" rx="9" fill="#1D1B19"/><rect x="80" y="20" width="40" height="74" rx="5" fill="#FFF8F0"/>
+      <rect x="84" y="25" width="32" height="5" rx="2.5" fill="#D9653B"/>
+      <circle cx="90" cy="40" r="5" fill="#F6B26B"/><rect x="98" y="37" width="18" height="3" rx="1.5" fill="#C9C1B8"/><rect x="98" y="42" width="12" height="2.5" rx="1.2" fill="#E3DDD5"/>
+      <circle cx="90" cy="55" r="5" fill="#8FBF6A"/><rect x="98" y="52" width="18" height="3" rx="1.5" fill="#C9C1B8"/><rect x="98" y="57" width="12" height="2.5" rx="1.2" fill="#E3DDD5"/>
+      <circle cx="90" cy="70" r="5" fill="#E58C8A"/><rect x="98" y="67" width="18" height="3" rx="1.5" fill="#C9C1B8"/><rect x="98" y="72" width="12" height="2.5" rx="1.2" fill="#E3DDD5"/>
+      <rect x="84" y="81" width="32" height="8" rx="4" fill="#1F8F4E"/>
+      <g transform="translate(132 40)"><circle r="13" fill="#fff"/><path d="M-6 3h12M-5 3a5 5 0 0 1 10 0M0 -3v-2" stroke="#D9653B" stroke-width="2" fill="none" stroke-linecap="round"/></g>
+      <g transform="translate(58 62)"><circle r="11" fill="#fff"/><path d="M-4-4v8M-1-4v3a3 3 0 0 1-6 0M4-4v8M4-4c3 0 3 4 0 4" stroke="#D9653B" stroke-width="1.8" fill="none" stroke-linecap="round"/></g>
+      </svg></div>
+      <div class="txt"><small class="seg">Restaurantes</small><b>Cardápio online</b><p>Cardápio digital com pedidos pelo celular, direto no seu WhatsApp.</p>
+      <span class="zap"><i><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/></svg></i>Saber mais</span></div></a>
+
+    <a class="card" target="_blank" rel="noopener" href="${zapManhub("Agenda banho e tosa")}"><div class="img">
+      <svg viewBox="0 0 200 100" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ED1E0"/><stop offset="1" stop-color="#3A8FB7"/></linearGradient></defs>
+      <rect width="200" height="100" fill="url(#g2)"/>
+      <circle cx="40" cy="22" r="7" fill="#fff" opacity=".55"/><circle cx="52" cy="12" r="4" fill="#fff" opacity=".45"/><circle cx="160" cy="28" r="9" fill="#fff" opacity=".5"/><circle cx="174" cy="44" r="5" fill="#fff" opacity=".4"/><circle cx="148" cy="12" r="3" fill="#fff" opacity=".5"/>
+      <path d="M58 72h84v6a18 18 0 0 1-18 18H76a18 18 0 0 1-18-18z" fill="#fff"/><rect x="54" y="68" width="92" height="7" rx="3.5" fill="#E9F6FA"/>
+      <g transform="translate(100 56)">
+        <ellipse cx="0" cy="14" rx="26" ry="11" fill="#F2C48D"/>
+        <circle cx="0" cy="-4" r="17" fill="#F2C48D"/>
+        <path d="M-15-12c-8-2-12 8-8 16 4 0 7-5 8-9z" fill="#B97A45"/><path d="M15-12c8-2 12 8 8 16-4 0-7-5-8-9z" fill="#B97A45"/>
+        <circle cx="-6" cy="-6" r="2.4" fill="#1D1B19"/><circle cx="6" cy="-6" r="2.4" fill="#1D1B19"/>
+        <ellipse cx="0" cy="1" rx="4" ry="3" fill="#1D1B19"/><path d="M-4 6q4 4 8 0" stroke="#1D1B19" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+        <circle cx="-12" cy="-18" r="5" fill="#fff"/><circle cx="-5" cy="-21" r="6" fill="#fff"/><circle cx="4" cy="-22" r="6" fill="#fff"/><circle cx="12" cy="-18" r="5" fill="#fff"/>
+      </g></svg></div>
+      <div class="txt"><small class="seg">Pet shops</small><b>Agenda banho e tosa</b><p>Agendamento online para pet shops, com lembrete para o tutor.</p>
+      <span class="zap"><i><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/></svg></i>Saber mais</span></div></a>
+
+    <a class="card" target="_blank" rel="noopener" href="${zapManhub("Vitrine online")}"><div class="img">
+      <svg viewBox="0 0 200 100" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C3A6E8"/><stop offset="1" stop-color="#6E4BB5"/></linearGradient></defs>
+      <rect width="200" height="100" fill="url(#g3)"/><circle cx="30" cy="20" r="30" fill="#fff" opacity=".1"/>
+      <rect x="44" y="16" width="112" height="76" rx="8" fill="#fff"/><rect x="44" y="16" width="112" height="14" rx="8" fill="#F1EBFA"/><rect x="44" y="24" width="112" height="6" fill="#F1EBFA"/>
+      <circle cx="52" cy="23" r="2" fill="#E58C8A"/><circle cx="58" cy="23" r="2" fill="#F6B26B"/><circle cx="64" cy="23" r="2" fill="#8FBF6A"/>
+      <rect x="52" y="36" width="28" height="26" rx="4" fill="#F6B26B"/><rect x="86" y="36" width="28" height="26" rx="4" fill="#8ED1E0"/><rect x="120" y="36" width="28" height="26" rx="4" fill="#E58C8A"/>
+      <path d="M60 56l6-8 5 6 3-3 4 5z" fill="#fff" opacity=".8"/><circle cx="100" cy="47" r="6" fill="#fff" opacity=".8"/><path d="M127 56h14l-3-10h-8z" fill="#fff" opacity=".8"/>
+      <rect x="52" y="66" width="20" height="3" rx="1.5" fill="#C9C1B8"/><rect x="86" y="66" width="20" height="3" rx="1.5" fill="#C9C1B8"/><rect x="120" y="66" width="20" height="3" rx="1.5" fill="#C9C1B8"/>
+      <rect x="52" y="72" width="12" height="4" rx="2" fill="#6E4BB5"/><rect x="86" y="72" width="12" height="4" rx="2" fill="#6E4BB5"/><rect x="120" y="72" width="12" height="4" rx="2" fill="#6E4BB5"/>
+      <g transform="translate(160 72)"><circle r="14" fill="#1D1B19"/><path d="M-6-3h12l-2 9h-8zM-3-3a3 3 0 0 1 6 0" stroke="#fff" stroke-width="1.8" fill="none" stroke-linejoin="round"/></g>
+      </svg></div>
+      <div class="txt"><small class="seg">Lojas</small><b>Vitrine online</b><p>Sua loja com catálogo de produtos e pedidos pelo WhatsApp.</p>
+      <span class="zap"><i><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/></svg></i>Saber mais</span></div></a>
+  </div>
+  <p class="rodape">MANHUB · sistemas para pequenos negócios</p>
+</section>
   </div><div class="toast" id="toast"></div>`;
   $("btnTroca").onclick = ()=>{ modoEntrada = criar ? "entrar" : "criar"; telaEntrada(); };
   const enviar = async ()=>{
@@ -768,6 +838,9 @@ async function abrirPainelPrincipal(){
   if (!CONTA || !CONTA.nome || soNumeros(CONTA.zap).length < 10) setTimeout(pedirDadosConta, 600);
   clearInterval(SUP.timer); SUP.timer = setInterval(()=>{ if (logado) carregarConta(); }, 30000);
 }
+/* propaganda dos outros sistemas MANHUB (tela de entrar / criar conta) */
+const ZAP_VENDAS = "5516996276674";
+const zapManhub = produto => `https://wa.me/${ZAP_VENDAS}?text=${encodeURIComponent(`Olá! Vi na Agenda online e quero saber mais sobre o ${produto}.`)}`;
 /* ===== dados do responsável e suporte MANHUB ===== */
 const numCadastro = ()=> CONTA && CONTA.numero ? "#" + String(CONTA.numero).padStart(4, "0") : "—";
 async function carregarConta(){

@@ -120,6 +120,23 @@
   .plano-card.total{background:#111;color:#fff;border-color:#111}
   .plano-card.total small,.plano-card.total b span,.plano-card.total .fat span,.plano-card.total p{color:rgba(255,255,255,.65)}
   .plano-card.total .fat{border-color:rgba(255,255,255,.18)}
+  .salao.recolhe{padding:0;overflow:hidden}
+  .linha-salao{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 16px;background:#fff}
+  .linha-salao:hover{background:var(--sup)}
+  .linha-salao .n{font-size:11px;color:var(--suave);letter-spacing:.04em;flex:none;min-width:44px}
+  .linha-salao .nm{flex:1;min-width:0}
+  .linha-salao .nm b{font-size:14.5px;font-weight:500}
+  .linha-salao .nm small{display:block;font-size:12px;color:var(--suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .linha-salao .msgs{font-size:11px;background:#111;color:#fff;border-radius:9px;padding:1px 7px;vertical-align:1px}
+  .linha-salao .seta{width:18px;height:18px;color:var(--suave);flex:none;transition:transform .2s}
+  .salao.aberto .linha-salao{border-bottom:1px solid var(--linha);background:var(--sup)}
+  .salao.aberto .linha-salao .seta{transform:rotate(180deg)}
+  .salao .det{display:none;padding:14px 16px 16px}
+  .salao.aberto .det{display:block}
+  .salao.recolhe .det .pill{display:none}
+  .todos-ctrl{display:flex;justify-content:flex-end;gap:14px;margin:-4px 2px 8px}
+  .todos-ctrl button{font-size:12px;color:var(--suave);text-decoration:underline;text-underline-offset:3px}
+  @media(max-width:520px){.linha-salao{flex-wrap:wrap;gap:4px 10px}.linha-salao .nm{flex-basis:calc(100% - 90px)}.linha-salao .pill{order:5;margin-left:54px;font-size:10.5px}}
   .novo{display:inline-block;background:#2D7A4A;color:#fff;font-size:9.5px;letter-spacing:.08em;padding:2px 7px;border-radius:8px;margin-left:4px;vertical-align:1px}
   .num-cad{display:inline-block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--suave);margin-bottom:2px}
   .salao .num-cad{display:block}
@@ -165,6 +182,7 @@ const hojeK = ()=>{ const d = new Date(); return d.getFullYear()+"-"+String(d.ge
 const somaDiasK = (k, n)=>{ const [a,m,d] = k.split("-").map(Number), x = new Date(a, m-1, d + n); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); };
 const dataBr = k => k ? k.slice(0,10).split("-").reverse().join("/") : "";
 let saloes = [], filtro = "todos", busca = "", USER = null, msgSaida = "", tela = "inicio", conversas = [], zapSuporte = "", naoLidasAntes = null, timerGeral = null, avisoAtual = null, idsConhecidos = null, visitas = null;
+const abertos = new Set();   // cartões de salão abertos na lista
 
 let tAviso;
 function aviso(m){ const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tAviso); tAviso = setTimeout(()=>t.classList.remove("on"), 3200); }
@@ -318,6 +336,8 @@ function desenhar(){
   $("gSair").onclick = e=>{ const b = e.currentTarget; if (b.dataset.ok !== "1"){ b.dataset.ok = "1"; b.lastChild.textContent = "Toque de novo para sair"; return; } sb.auth.signOut({scope:"local"}); };
   if (tela === "ativos" || tela === "suspensos"){
     if ($("filtros")) $("filtros").onclick = e=>{ const b = e.target.closest("[data-f]"); if (b){ filtro = b.dataset.f; desenhar(); } };
+    if ($("abrirTodos")) $("abrirTodos").onclick = ()=>{ document.querySelectorAll("#lista .salao").forEach(el=>{ abertos.add(el.dataset.id); el.classList.add("aberto"); }); };
+    if ($("fecharTodos")) $("fecharTodos").onclick = ()=>{ abertos.clear(); document.querySelectorAll("#lista .salao").forEach(el=>el.classList.remove("aberto")); };
     $("busca").oninput = e=>{ busca = e.target.value; const p = e.target.selectionStart; desenhar(); $("busca").focus(); $("busca").setSelectionRange(p, p); };
   }
   if (tela === "config") montarConfig();
@@ -385,12 +405,21 @@ function telaLista(tipo){
       ${tipo === "ativos" ? [["todos","Todos"],["pago","Pagando"],["teste","Teste"],["cortesia","Cortesia"],["vencida","Vencidos"]].map(([k,t])=>`<button class="chip ${k===filtro?'on':''}" data-f="${k}">${t} (${k === "todos" ? base.length : base.filter(s=>s.sit.tipo === k).length})</button>`).join("") : ""}
       <input class="busca" id="busca" placeholder="Buscar por nome, nº de cadastro, responsável, e-mail..." value="${esc(busca)}">
     </div>
+    ${vis.length > 1 ? `<div class="todos-ctrl"><button id="abrirTodos">Abrir todos</button><button id="fecharTodos">Fechar todos</button></div>` : ""}
     <div id="lista">${vis.length ? vis.map(cartao).join("") : `<div class="vazio">${tipo === "suspensos" ? "Nenhum estabelecimento suspenso. 🎉" : "Nenhum estabelecimento aqui."}</div>`}</div>
   </main>`;
 }
 function cartao(s){
   const link = new URL("./?loja=" + s.slug, location.href).href;
-  return `<div class="salao">
+  const novo = Date.now() - new Date(s.criado).getTime() < 48*3600*1000;
+  return `<div class="salao recolhe ${abertos.has(s.id) ? "aberto" : ""}" data-id="${s.id}">
+    <button class="linha-salao" data-abrir="${s.id}">
+      <span class="n">${numCad(s.numero)}</span>
+      <span class="nm"><b>${esc(s.nome || s.slug)}</b>${novo ? ` <span class="novo">NOVO</span>` : ""}${Number(s.nao_lidas) ? ` <span class="msgs">💬 ${s.nao_lidas}</span>` : ""}<small>${esc(s.resp || s.email)}</small></span>
+      <span class="pill ${CLASSE[s.sit.tipo]}">${s.sit.txt}</span>
+      <svg class="seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="det">
     <div class="l1"><div><span class="num-cad">Cadastro ${numCad(s.numero)}${Date.now() - new Date(s.criado).getTime() < 48*3600*1000 ? ` <span class="novo">NOVO</span>` : ""}</span><b>${esc(s.nome || s.slug)}</b>
       <div class="meta">Responsável: <b style="font-size:12.5px;font-weight:500">${esc(s.resp || "não informado")}</b>${s.zap ? ` · <a href="${zapLink(s.zap)}" target="_blank" rel="noopener">${esc(s.zap)}</a>` : " · sem WhatsApp"}<br>${esc(s.tipo || "")} · ${esc(s.email)}<br>${esc(link)}</div></div>
       <span class="pill ${CLASSE[s.sit.tipo]}">${s.sit.txt}</span></div>
@@ -409,9 +438,11 @@ function cartao(s){
       <button class="preto" data-cortesia="${s.id}">${s.cortesia ? "Editar cortesia" : "Dar cortesia"}</button>
       ${s.cortesia ? `<button class="perigo" data-tirar="${s.id}">Tirar cortesia</button>` : ""}
       <button class="perigo" data-excluir="${s.id}">Excluir cadastro</button>
-    </div></div>`;
+    </div></div></div>`;
 }
 document.addEventListener("click", e=>{
+  const ab = e.target.closest("[data-abrir]");
+  if (ab){ const id = ab.dataset.abrir, el = ab.closest(".salao"); if (abertos.has(id)) abertos.delete(id); else abertos.add(id); el.classList.toggle("aberto", abertos.has(id)); return; }
   const c = e.target.closest("[data-cortesia]"); if (c) return formCortesia(saloes.find(s=>s.id === c.dataset.cortesia));
   const t = e.target.closest("[data-tirar]"); if (t) return tirarCortesia(saloes.find(s=>s.id === t.dataset.tirar), t);
   const x = e.target.closest("[data-excluir]"); if (x) return formExcluir(saloes.find(s=>s.id === x.dataset.excluir));
